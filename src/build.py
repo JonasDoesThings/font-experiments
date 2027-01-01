@@ -25,7 +25,7 @@ T0 = time.time()
 os.environ.setdefault("SOURCE_DATE_EPOCH", "1798761600")   # same input, same file
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "..", "dist")
-WOFF2 = os.path.join(HERE, "..", "site", "html.woff2")
+WOFF2 = os.path.join(OUT, "html.woff2")
 SRC = os.environ.get("LIBERATION", "/usr/share/fonts/truetype/liberation/")
 
 U = 900            # units per em; 1/18 em = 50 units = one "quantum"

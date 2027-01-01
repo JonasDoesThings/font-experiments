@@ -3,7 +3,7 @@
 node_modules/
 __pycache__/
 
-# build output (site/html.woff2 is tracked so the demo works from a clone)
+# build output
 dist/
 src/labels.json
 src/meta.json

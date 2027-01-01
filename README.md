@@ -11,16 +11,18 @@ Needs Python 3 and the Liberation fonts 2.x (Debian: `fonts-liberation`; other l
 ```sh
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
-.venv/bin/python src/build.py --woff2   # dist/html.ttf and site/html.woff2, about 30 s
+.venv/bin/python src/build.py --woff2   # dist/html.ttf and dist/html.woff2, about 30 s
 ```
 
 ## Demo
 
 ```sh
-python3 -m http.server -d site
+git fetch origin
+git worktree add ../html-as-font-pages gh-pages
+python3 -m http.server -d ../html-as-font-pages
 ```
 
-Pushing changes in `site/` to `main` deploys it to GitHub Pages.
+GitHub Pages publishes the root of `gh-pages`. To update the demo font, copy `dist/html.woff2` into the demo checkout, then commit and push to `gh-pages`.
 
 The page also shows the CSS to use the font and lists its limits.
 
@@ -40,9 +42,8 @@ test/run.sh 100                         # [count] [first seed]
 
 - `src/build.py`: the font, one section per stage
 - `src/otl.py`: helpers that compile rules to OpenType lookups
-- `site/`: demo page with the built font
 - `test/`: comparison with Chromium
 
 ## License
 
-Everything is CC0 1.0 (`LICENSE`), except the built font (`site/html.woff2`, `dist/html.ttf`). Its letter shapes come from the Liberation fonts, so it has to stay under the SIL Open Font License 1.1 (`OFL.txt`).
+Everything is CC0 1.0 (`LICENSE`), except the built font (`dist/html.ttf`, `dist/html.woff2`). Its letter shapes come from the Liberation fonts, so it has to stay under the SIL Open Font License 1.1 (`OFL.txt`).
