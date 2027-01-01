@@ -186,8 +186,8 @@ for i, k in enumerate(SIZE):
 switch(R(D[1], W), [({D[0] + x}, single({D[1] + y: DXY + x * W + y for y in range(W)})) for x in range(W)], filt=U(R(D[0], W), R(D[1], W)))
 # a move has the colour of the layer where it ends
 switch({K1}, [({CUR[2] + z}, single({K1: COL + z})) for z in range(M + 1)], ahead=True, filt=U(K1, R(CUR[2], M + 1)))
-single({K0: TRAVEL, KH: ACTIVE, KN: HIDDEN}, c)
-single({TRAVEL: HIDDEN}, "HIDE")
+single({K0: TRAVEL}, "TRAV")                # travel moves are only drawn with this feature
+single({K0: HIDDEN, KH: ACTIVE, KN: HIDDEN}, c)
 
 # =====================================================================
 # 6. Pick the stroke. A shape serves both directions: a move that goes down

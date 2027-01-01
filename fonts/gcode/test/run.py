@@ -33,12 +33,12 @@ VECTORS = {"iso": [(u * S * math.sqrt(3) / 2, v * S / 2, False) for u, v in META
 FIRST = {"iso": META["FI"], "top": META["FT"]}
 
 
-def font_strokes(text, view, hide=False):
+def font_strokes(text, view, travel=False):
     """[(colour, {end, end}, vertical)] in paint order, the nozzle and the values at the cursor."""
     b = hb.Buffer()
     b.add_str(text)
     b.guess_segment_properties()
-    hb.shape(font, b, {"TOPV": view == "top", "HIDE": hide})
+    hb.shape(font, b, {"TOPV": view == "top", "TRAV": travel})
     out, nozzle, values = [], None, {}
     size, vectors = len(VECTORS[view]), VECTORS[view]
     labels = META["tLABEL" if view == "top" else "LABEL"]
@@ -80,13 +80,13 @@ def interpret(text):
     return moves, cursor
 
 
-def compare(text, view, hide=False):
+def compare(text, view, travel=False):
     """None, or what is wrong."""
     moves, cursor = interpret(text)
     place = iso if view == "iso" else top
     end = cursor or (moves[-1] if moves else (0, (0, 0, 0), (0, 0, 0)))
-    want = [m for m in moves if not (hide and m[0] == TRAVEL)] + ([(ACTIVE,) + cursor[1:]] if cursor else [])
-    got, nozzle, values = font_strokes(text, view, hide)
+    want = [m for m in moves if travel or m[0] != TRAVEL] + ([(ACTIVE,) + cursor[1:]] if cursor else [])
+    got, nozzle, values = font_strokes(text, view, travel)
     near = lambda a, b: math.dist(a, b) < 2         # rounding, in 1/500 of a grid step
     if len(got) != len(want):
         return "%d strokes, should be %d" % (len(got), len(want))
@@ -141,8 +141,8 @@ if __name__ == "__main__":
         for t in texts:
             text = t.replace("|", NEWLINE).replace("^", CURSOR)
             for view in ("iso", "top"):
-                for hide in (False, True):
-                    e = compare(text, view, hide)
+                for travel in (False, True):
+                    e = compare(text, view, travel)
                     if e:
                         bad += 1
                         wrong.append((view, t, e))

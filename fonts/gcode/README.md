@@ -29,7 +29,7 @@ Fractions are cut off, and values outside the range are drawn at its edge. The p
 | Feature | |
 |---|---|
 | `TOPV` | view from above |
-| `HIDE` | no travel moves |
+| `TRAV` | also draw the travel moves |
 | `SYNX` | syntax colours for the source, with `font-variant-ligatures: none` |
 
 ## Test
