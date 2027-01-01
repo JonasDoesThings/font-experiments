@@ -17,7 +17,7 @@
 .demo textarea{display:block;width:100%;min-width:0;border-radius:0;background:#fff;color:#000;font:15px/1.35 "Courier New",Courier,"Liberation Mono",monospace;white-space:pre-wrap;overflow-wrap:anywhere;overflow:auto;resize:vertical}
 .demo textarea:focus-visible{outline:2px solid #00e;outline-offset:-3px}
 .math-demo textarea{white-space:pre;overflow-wrap:normal;overflow-x:auto;overflow-y:hidden}
-.html{font:16px "html.ttf";font-feature-settings:"VWPT" 12;white-space:nowrap;text-rendering:geometricPrecision;writing-mode:vertical-rl;text-orientation:sideways;transform-origin:0 0;transform:rotate(-90deg) translateX(-100%)}
+.html{font:16px "html.ttf";font-feature-settings:"VWPT" 12;white-space:nowrap;text-rendering:geometricPrecision;writing-mode:vertical-rl;text-orientation:sideways;transform-origin:0 0;transform:rotate(-90deg) translateX(-100%);word-break:keep-all;text-shadow:0 0 50em transparent}
 .math{font:22px/1.6 "math.ttf";white-space:pre;overflow-x:auto;overflow-y:hidden}
 .gcode-demo .output{padding:0;container-type:inline-size}
 .gcode{font:5cqw/19em "gcode.ttf";width:20em;height:19em;white-space:nowrap}
@@ -38,14 +38,14 @@
 <textarea class="source" aria-label="HTML source" spellcheck="false" autocapitalize="off" autocomplete="off" rows="7">&lt;h2&gt;Shopping&lt;/h2&gt;
 &lt;ul&gt;
 &lt;li&gt;&lt;b&gt;Bread&lt;/b&gt;&lt;/li&gt;
-&lt;li&gt;&lt;s&gt;Milk&lt;/s&gt;&lt;/li&gt;
+&lt;li&gt;&lt;s&gt;Tea&lt;/s&gt;&lt;/li&gt;
 &lt;li&gt;&lt;mark&gt;Coffee&lt;/mark&gt;&lt;/li&gt;
 &lt;/ul&gt;
 &lt;button&gt;Order&lt;/button&gt;</textarea>
 <div class="output"><div class="html" role="img" aria-label="The source, rendered by html.ttf">&lt;h2&gt;Shopping&lt;/h2&gt;
 &lt;ul&gt;
 &lt;li&gt;&lt;b&gt;Bread&lt;/b&gt;&lt;/li&gt;
-&lt;li&gt;&lt;s&gt;Milk&lt;/s&gt;&lt;/li&gt;
+&lt;li&gt;&lt;s&gt;Tea&lt;/s&gt;&lt;/li&gt;
 &lt;li&gt;&lt;mark&gt;Coffee&lt;/mark&gt;&lt;/li&gt;
 &lt;/ul&gt;
 &lt;button&gt;Order&lt;/button&gt;</div></div>
@@ -102,10 +102,13 @@ document.querySelectorAll("[data-demo]").forEach(demo => {
   const reset = document.querySelector(`[data-reset="${demo.dataset.demo}"]`);
   const update = () => {
     // gcode.ttf needs the program on one line, with ↵ for the line breaks
-    preview.textContent = demo.dataset.demo === "gcode" ? source.value.replace(/\n/g, "↵") : source.value;
+    // html.ttf needs a space that Safari takes for part of a word, or it lays out every word on its own
+    preview.textContent = demo.dataset.demo === "gcode" ? source.value.replace(/\n/g, "↵").replace(/[ \t]+/g, " ")
+      : demo.dataset.demo === "html" ? source.value.trim().replace(/[ \t\r\n]+/g, "\u202f") : source.value;
     reset.hidden = source.value === source.defaultValue;
   };
   source.addEventListener("input", update);
+  update();
   reset.addEventListener("click", () => {
     source.value = source.defaultValue;
     update();

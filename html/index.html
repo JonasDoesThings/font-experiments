@@ -26,9 +26,10 @@ iframe{display:block;border:0;height:530px}
   font-family:"html.ttf"; white-space:nowrap; text-rendering:geometricPrecision;
   writing-mode:vertical-rl; text-orientation:sideways;
   transform-origin:0 0; transform:rotate(-90deg) translateX(-100%);
+  word-break:keep-all; text-shadow:0 0 50em transparent; /* for Safari */
 }
 #page{font-size:16px}
-#page.source{writing-mode:initial;transform:none;white-space:pre-wrap;overflow-wrap:anywhere;font-variant-ligatures:none}
+#page.source{writing-mode:initial;transform:none;white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;font-variant-ligatures:none}
 </style>
 </head>
 <body>
@@ -77,9 +78,9 @@ iframe{display:block;border:0;height:530px}
   <li>CSS is limited to <code>color</code>, <code>background</code> and <code>text-align</code> with tag selectors or inline. <code>&lt;style&gt;</code> has to come first.</li>
   <li>No images, floats or font sizes. No wrapping in table cells, no line breaks in <code>&lt;pre&gt;</code>.</li>
   <li>A tag nested in itself, such as <code>&lt;b&gt;</code> in <code>&lt;b&gt;</code>, ends at the first closing tag.</li>
-  <li>Copying text and screen readers give you the source.</li>
+  <li>Copying text and screen readers give you the source. On this page, its spaces are U+202F, for Safari.</li>
   <li>Lines sometimes wrap at a different word than in Chromium. In 200 random documents, 96% of the wraps matched.</li>
-  <li>Tested in Chromium and Firefox, not in Safari.</li>
+  <li>Tested in Chromium, Firefox and WebKit, the engine of Safari. Safari needs the steps below.</li>
 </ul>
 
 <h2>Use</h2>
@@ -93,12 +94,17 @@ iframe{display:block;border:0;height:530px}
   font-feature-settings: "VWPT" 30;
   white-space: nowrap;
   text-rendering: geometricPrecision;
+  text-shadow: 0 0 50em transparent;   /* or Safari leaves parts unpainted */
   /* optional, gives the box the height of the page */
   writing-mode: vertical-rl;
   text-orientation: sideways;
   transform-origin: 0 0;
   transform: rotate(-90deg) translateX(-100%);
+  word-break: keep-all;                /* or the box is too high in Safari */
 }</pre>
+<p>Safari lays out every word on its own, which breaks the page apart. For Safari, replace the spaces and line breaks in the text with U+202F, a space that it takes for part of a word:</p>
+<pre>for (const e of document.querySelectorAll(".html"))
+  e.textContent = e.textContent.trim().replace(/[ \t\r\n]+/g, "\u202f");</pre>
 <p>The letters come from the Liberation fonts, so html.ttf is licensed under the <a href="https://openfontlicense.org">SIL Open Font License 1.1</a>. The code and this page are <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a>. The idea comes from <a href="https://chessboardfont.com/">chess.ttf</a>.</p>
 
 <script>
@@ -107,9 +113,10 @@ const EXAMPLES = {
 "Overview": `<h1>Hello from a <i>font</i></h1>
 <p>This is <b>bold</b>, <i>italic</i>, <code>code</code>, <mark>marked</mark> and <s>struck</s>. This is <a href="#">a link</a>, and this is <span style="color:red">red</span>. Long paragraphs wrap at the edge of the viewport.</p>
 <ul>
-<li>Lists
+<li>Lists</li>
 <li>can be nested
 <ol><li>and</li><li>numbered</li></ol>
+</li>
 </ul>
 <table border="1">
 <tr><th>Browser</th><th>Year</th><th>Engine</th></tr>
@@ -131,9 +138,9 @@ const EXAMPLES = {
 <p><img src="cat.gif" alt="my cat (28 KB)"></p>
 <h2>Cool links</h2>
 <ul>
-<li><a href="#">Hamster pictures</a> <font color="red"><b>NEW!</b></font>
-<li><a href="#">MIDI files</a>
-<li><a href="#">Sign my guestbook</a>
+<li><a href="#">Hamster pictures</a> <font color="red"><b>NEW!</b></font></li>
+<li><a href="#">MIDI files</a></li>
+<li><a href="#">Sign my guestbook</a></li>
 </ul>
 <hr>
 <center><small>Best viewed at 640 x 480</small></center>`,
@@ -152,18 +159,20 @@ blockquote { background: lightblue }
 <blockquote>A quote with a background.</blockquote>
 <p align="right">This paragraph is aligned to the right.</p>`,
 "Lists and tables": `<ol>
-<li>Lexing
+<li>Lexing</li>
 <li>Parsing
-<ul><li>tags<li>attributes<ul><li>quoted<li>unquoted</ul></ul>
+<ul><li>tags</li><li>attributes<ul><li>quoted</li><li>unquoted</li></ul></li></ul>
+</li>
 <li>Layout
-<ol><li>measure<li>wrap<li>place</ol>
-<li>Paint
+<ol><li>measure</li><li>wrap</li><li>place</li></ol>
+</li>
+<li>Paint</li>
 </ol>
 <table border>
-<tr><th>Planet<th>Moons<th>Solar day
-<tr><td>Mercury<td>0<td>176 Earth days
-<tr><td>Earth<td>1<td>24 hours
-<tr><td><a href="#">Mars</a><td>2<td>24 h 40 min
+<tr><th>Planet</th><th>Moons</th><th>Solar day</th></tr>
+<tr><td>Mercury</td><td>0</td><td>176 Earth days</td></tr>
+<tr><td>Earth</td><td>1</td><td>24 hours</td></tr>
+<tr><td><a href="#">Mars</a></td><td>2</td><td>24 h 40 min</td></tr>
 </table>`,
 "Form": `<h2>Sign up</h2>
 <p>Name <input value="Ada Lovelace"></p>
@@ -193,7 +202,8 @@ function draw() {
   page.classList.toggle("source", mode === "source");
   page.style.fontFeatureSettings = `"VWPT" ${v}`;
   page.style.maxWidth = mode === "source" ? v + "em" : "";
-  page.textContent = code.value;
+  // Safari lays out every word on its own, so the spaces become a character that it takes for part of a word
+  page.textContent = mode === "source" ? code.value : code.value.trim().replace(/[ \t\r\n]+/g, "\u202f");
   native.style.width = v * 16 + "px";
   if (mode === "native") native.srcdoc = NATIVE + code.value;
 }
