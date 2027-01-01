@@ -1,11 +1,11 @@
 # Font experiments
 
-Fonts that do more than draw letters. They use only OpenType tables and run in an ordinary browser. [Demos](https://htmlfont.jonasdoesthings.com/)
+Fonts that do more than draw letters. They use only OpenType tables and run in an ordinary browser. [Demos](https://fonts.jonasdoesthings.com/)
 
 | Font | What it does | |
 |---|---|---|
-| [html.ttf](fonts/html) | Renders HTML source as a page | [Demo](https://htmlfont.jonasdoesthings.com/html/) |
-| [math.ttf](fonts/math) | Works out calculations and draws the answer | [Demo](https://htmlfont.jonasdoesthings.com/math/) |
+| [html.ttf](fonts/html) | Renders HTML source as a page | [Demo](https://fonts.jonasdoesthings.com/html/) |
+| [math.ttf](fonts/math) | Works out calculations and draws the answer | [Demo](https://fonts.jonasdoesthings.com/math/) |
 
 [![html.ttf](fonts/html/screenshot.png)](fonts/html)
 

@@ -1,6 +1,6 @@
 # math.ttf
 
-A font that works out calculations and draws the answer, using only OpenType substitution rules. Type `12*(3+4)=` and it shows `12*(3+4)= 84`. [Demo](https://htmlfont.jonasdoesthings.com/math/)
+A font that works out calculations and draws the answer, using only OpenType substitution rules. Type `12*(3+4)=` and it shows `12*(3+4)= 84`. [Demo](https://fonts.jonasdoesthings.com/math/)
 
 ![Demo page](screenshot.png)
 

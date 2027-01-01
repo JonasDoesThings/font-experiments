@@ -1,6 +1,6 @@
 # html.ttf
 
-A font that renders HTML source as a page, using only OpenType tables. [Demo](https://htmlfont.jonasdoesthings.com/html/)
+A font that renders HTML source as a page, using only OpenType tables. [Demo](https://fonts.jonasdoesthings.com/html/)
 
 ![Demo page](screenshot.png)
 
