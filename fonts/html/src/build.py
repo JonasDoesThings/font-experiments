@@ -5,6 +5,7 @@ Text goes in as raw HTML source. GSUB does the lexing, parsing, cascade, text
 measurement, line breaking and table layout; GPOS stacks the lines; COLR paints.
 """
 import json
+import math
 import os
 import sys
 import time
@@ -1049,7 +1050,21 @@ VIS = set(ALLCH) | set(R(SANS, NC)) | set(X.values()) | MARK | bg_vis | dc_vis \
     | set(R(HR, NI)) | lbk
 keep = PENS | VIS | set(R(HT, NH)) | {LAST}
 ndead = _next
-L.multi({g: [] for g in range(NBASE, ndead) if g not in keep}, calt)
+dead = [g for g in range(NBASE, ndead) if g not in keep]
+L.multi({g: [] for g in dead}, calt)
+
+# Chromium on a GPU paints the glyphs of a text that are up to 256 pixels first
+# and the larger ones after them, whatever their order. A background as wide as
+# the page would cover its own text, so it is a row of tiles, not much larger
+# than a heading letter. The last one is LBK itself, back at the start of the line.
+TILE = 2                                       # em
+TILES = {(s, b_): dead.pop() for s in range(4) for b_ in range(NB)}   # no longer used for anything else
+LABEL.update({g: "line-tile%d.%d" % sb for sb, g in TILES.items()})
+block_w = [VW[v] - 2.5 * k for k, v in KV]
+ntiles = [math.ceil(w / TILE) - 1 for w in block_w]
+L.multi({LBK + (s * len(KV) + i) * NB + b_: [TILES[s, b_]] * n + [LBK + (s * len(KV) + i) * NB + b_]
+         for s in range(4) for i, n in enumerate(ntiles) for b_ in range(NB)}, calt)
+tiles = set(TILES.values())
 
 P_ = Layout()
 SHIFT = [0, .33 * U, -.17 * U]
@@ -1061,6 +1076,8 @@ exits.update({g: (PAD, 0) for g in tdw})
 hang = {g: (x, 0) for g, (x, _) in exits.items()}
 hang.update({P + v * NP + i: (0, SHIFT[v]) for v in range(3) for i in range(NP)})
 hang.update({g: (0, 0) for g in bg_vis | dc_vis | lbk})
+assert not tiles & set(hang)
+hang.update({g: (TILE * U, 0) for g in tiles})
 # Parents must be placed before their children: some HarfBuzz versions resolve
 # an attachment the moment it is made, others only at the very end.
 # 1. line starts chain down the page
@@ -1080,7 +1097,8 @@ markmark(P_, {g: (0, 0) for g in tdw}, tdexit, filt=tdw | is_)
 # 4. pens chain along the line
 markmark(P_, {g: (0, 0) for g in allpens | alp}, exits, filt=PENS)
 # 5. paint hangs off whatever pen precedes it
-markmark(P_, {g: (0, 0) for g in VIS}, hang)
+back = {LBK + (s * len(KV) + i) * NB + b_: (n * TILE * U, 0) for s in range(4) for i, n in enumerate(ntiles) for b_ in range(NB)}
+markmark(P_, {**{g: (0, 0) for g in VIS | tiles}, **back}, hang)
 
 # =====================================================================
 # 15. Outlines
@@ -1088,6 +1106,7 @@ markmark(P_, {g: (0, 0) for g in VIS}, hang)
 BOXR = alloc(NSW, "shape:hl")               # highlight rectangle per width
 UIN = alloc(2 * NSW, "shape:ui")
 LBR = alloc(4 * len(KV), "shape:line")
+LBT = alloc(4, "shape:tile")
 XL = {}
 outlines = {}
 layers = {}
@@ -1270,9 +1289,17 @@ for b_ in (0, 1):
             rect(p, w - h, y0, w + h, y1)
             layered(TDW + b_ * NCW + i, [(p.glyph(), "gray")])
 for s in range(4):
-    for i, (k, v) in enumerate(KV):
+    y0, y1 = -line[s][1] * U - 50, line[s][0] * U
+    # A tongue under the next tile, so there are no seams. It stays clear of the
+    # upper and lower edge: painted twice, those would be darker there.
+    x, t = TILE * U, 90
+    outlines[LBT + s] = shape(poly, [(round(a), round(b_)) for a, b_ in (
+        (0, y0), (0, y1), (x, y1), (x, y1 - t), (x + t, y1 - t), (x + t, y0 + t), (x, y0 + t), (x, y0))])
+    for b_ in range(NB):
+        layers[TILES[s, b_]] = [(LBT + s, b_)]
+    for i, w in enumerate(block_w):
         g = LBR + s * len(KV) + i
-        outlines[g] = shape(rect, 0, -line[s][1] * U - 50, (VW[v] - 2.5 * k) * U, line[s][0] * U)
+        outlines[g] = shape(rect, ntiles[i] * TILE * U, y0, w * U, y1)
         for b_ in range(NB):
             layers[LBK + (s * len(KV) + i) * NB + b_] = [(g, b_)]
 
