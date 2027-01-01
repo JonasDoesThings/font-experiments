@@ -36,7 +36,7 @@ textarea{display:block;width:100%;height:100%;min-height:200px;margin:0;border:1
 <body>
 <p class="up"><a href="../">Font experiments</a> · <a href="https://jonasdoesthings.com/">jonasdoesthings.com</a></p>
 <h1>gcode.ttf</h1>
-<p>A font that draws G-code, the language of 3D printers. Both boxes below contain the same text in the same font. In the second one its ligatures are on. They keep track of the nozzle and draw every move. <a href="gcode.woff2" download>Download gcode.woff2</a> (377 KB). <a href="https://github.com/JonasDoesThings/font-experiments">View source on GitHub</a>.</p>
+<p>A font that draws G-code, the language of 3D printers. Both boxes below contain the same text in the same font. In the second one its ligatures are on. They keep track of the nozzle and draw every move that prints. <a href="gcode.woff2" download>Download gcode.woff2</a> (379 KB). <a href="https://github.com/JonasDoesThings/font-experiments">View source on GitHub</a>.</p>
 
 <div class="controls">
   <label>Example <select id="example"></select></label>
@@ -44,7 +44,7 @@ textarea{display:block;width:100%;height:100%;min-height:200px;margin:0;border:1
     <label><input type="radio" name="view" value="iso" checked> isometric</label>
     <label><input type="radio" name="view" value="top"> from above</label>
   </span>
-  <label><input type="checkbox" id="travel" checked> <span>travel moves</span></label>
+  <label><input type="checkbox" id="travel"> <span>travel moves</span></label>
 </div>
 <div class="play">
   <textarea id="code" aria-label="G-code" aria-describedby="note" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off"></textarea>
@@ -68,13 +68,13 @@ textarea{display:block;width:100%;height:100%;min-height:200px;margin:0;border:1
   <li>In this projection, one step up looks the same as one step along X plus one along Y. That is why 42,025 possible moves need only 1,825 shapes. Each of them exists once per colour.</li>
   <li>A second set of rules moves each stroke to its place, one step for X, one for Y and one for Z.</li>
   <li>G-code prints from the bottom up. Later glyphs are painted over earlier ones, so higher layers hide what is below them.</li>
-  <li>The view from above is an OpenType feature. So is hiding the travel moves.</li>
+  <li>The view from above is an OpenType feature. So is drawing the travel moves.</li>
   <li>JavaScript only copies the text into the second box. It replaces line breaks with <code>↵</code>, because a font cannot look past the end of a line, and marks the line you are editing with <code>▼</code>.</li>
 </ul>
 
 <h2>What you can type</h2>
 <ul>
-  <li><code>G0</code> travels, <code>G1</code> prints. X and Y go from 0 to 20, Z from 0 to 12, all in whole steps.</li>
+  <li><code>G1</code> prints. <code>G0</code> travels, which is only drawn if you turn on travel moves. X and Y go from 0 to 20, Z from 0 to 12, all in whole steps.</li>
   <li>Coordinates are absolute. An axis you leave out stays where it is, and so does <code>G0</code> or <code>G1</code> on a new line.</li>
   <li>Comments, in the form <code>; comment</code> or <code>(comment)</code>.</li>
   <li>Everything grey in the source is ignored, such as <code>E</code>, <code>F</code>, <code>M104</code> or <code>G28</code>.</li>
@@ -103,7 +103,7 @@ textarea{display:block;width:100%;height:100%;min-height:200px;margin:0;border:1
   line-height: 19em;
   width: 20em;
   white-space: nowrap;   /* the program has to stay on one line */
-  font-feature-settings: "TOPV", "HIDE";   /* optional: from above, without travel moves */
+  font-feature-settings: "TOPV", "TRAV";   /* optional: from above, with travel moves */
 }</pre>
 <p>The letters come from the Liberation fonts, so gcode.ttf is licensed under the <a href="https://openfontlicense.org">SIL Open Font License 1.1</a>. The code and this page are <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a>.</p>
 
@@ -451,8 +451,8 @@ function draw() {
   const n = +upto.value;
   plot.textContent = lines.slice(0, n)
     .map((line, i) => line.replace(/[^ -~\u00a0-\u00ff–—‘’“”•…€→]/g, " ") + (i === cursor ? "▼" : "")).join("↵") || "↵";
-  const off = [document.querySelector("[name=view]:checked").value === "top" && '"TOPV"', !$("travel").checked && '"HIDE"'].filter(Boolean);
-  plot.style.fontFeatureSettings = off.join(",") || "normal";
+  const features = [document.querySelector("[name=view]:checked").value === "top" && '"TOPV"', $("travel").checked && '"TRAV"'].filter(Boolean);
+  plot.style.fontFeatureSettings = features.join(",") || "normal";
   $("where").textContent = `line ${n} of ${lines.length}`;
 }
 
