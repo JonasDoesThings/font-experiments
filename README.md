@@ -1,6 +1,6 @@
 # html.ttf
 
-A font that renders HTML source as a page, using only OpenType tables.
+A font that renders HTML source as a page, using only OpenType tables. [Demo](https://jonasdoesthings.github.io/html-as-font/)
 
 ![Demo page](screenshot.png)
 
@@ -19,6 +19,8 @@ python3 -m venv .venv
 ```sh
 python3 -m http.server -d site
 ```
+
+Pushing changes in `site/` to `main` deploys it to GitHub Pages.
 
 The page also shows the CSS to use the font and lists its limits.
 
