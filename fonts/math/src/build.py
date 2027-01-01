@@ -59,6 +59,7 @@ def single(mapping, feature=None):
     return lk
 L.single = single
 c = 'calt'
+RESULT_ONLY = 'RSLT'
 kill = lambda gs: multi({g: [] for g in gs})
 
 def prog(f):
@@ -328,6 +329,7 @@ def div_end():
 # ------------------------------------------------------------------ 7. write the answer
 OUT = alloc(len(CH)); RES = alloc(len(RCH))
 LB = alloc(11 * W); SD = alloc(11 * W); HEAD, PT, SG, TR, GAP = alloc(4), alloc(1), alloc(1), alloc(1), alloc(1)
+HIDE = alloc(1)
 def answer():
     f = U(TOK)
     # only if exactly one number is left between the start and the "="
@@ -351,6 +353,18 @@ def answer():
     reverse([([], last, []), ([], fz, [{TR}])], c, f)
     multi({TR: []}, c)
     chain([([], [{SG}], [{SD + 11 * F}, {PT}], {}), ([], [{SG}], [{SD + 11 * F}], {0: kill([SG])})], c, U(sd, PT, SG))
+
+def result_only():
+    display = set(R(DISP, len(CH)))
+    spaces = {DISP + ci[ch] for ch in (' ', '\u00a0') if ch in ci}
+    # GAP marks an emitted answer. Walk back to its START or preceding equals,
+    # skipping spaces so the next pass can keep whitespace before the expression.
+    reverse([([], {g: HIDE for g in display - spaces}, [{GAP, HIDE}])], RESULT_ONLY,
+            U(display - spaces, GAP, HIDE, START, EQ))
+    chain([([{HIDE}], [spaces], [], {0: single({g: HIDE for g in spaces})})],
+          RESULT_ONLY, U(display, HIDE, GAP))
+    multi({GAP: []}, RESULT_ONLY)
+
 MARKS = set(range(MARK0, _n)) - set(R(OUT, len(CH))) - set(R(RES, len(RCH)))
 def finish():
     m = {DISP + i: [OUT + i] for i in range(len(CH))}
@@ -360,7 +374,7 @@ def finish():
 
 # ------------------------------------------------------------------ the program
 P = {f.__name__: prog(f) for f in (read, reduce, ready_all, ready_mul, ready_add, zip_, power_start, power_step, power_end, signs, add, check,
-     mul_right, mul_left, mul_end, div_start, div_pull, div_shift, div_high, div_emit, div_end, answer, finish)}
+     mul_right, mul_left, mul_end, div_start, div_pull, div_shift, div_high, div_emit, div_end, answer, result_only, finish)}
 SUBS = sum((prog(div_sub(k)) for k in (8, 4, 2, 1)), [])
 adds = P['reduce'] + P['ready_add'] + P['zip_'] + P['signs'] + P['add'] + P['check']
 def rnd(div):
@@ -369,7 +383,7 @@ def rnd(div):
             + (P['div_start'] + sum(((P['div_pull'] if i < W - 1 else P['div_shift']) + SUBS + P['div_emit' if i >= F - 1 else 'div_high']
                                      for i in range(W - 1 + F)), []) + P['div_end']) * div
             + P['power_end'] + P['check'] + adds * ADDS)
-order = P['read'] + sum((rnd(int(d)) for d in ROUNDS), []) + P['reduce'] * 3 + P['answer'] + P['finish']
+order = P['read'] + sum((rnd(int(d)) for d in ROUNDS), []) + P['reduce'] * 3 + P['answer'] + P['result_only'] + P['finish']
 visits = sum(len(l.SubTable) for l in order + L.nested); assert visits < 16384, visits
 
 # ------------------------------------------------------------------ font file
@@ -421,8 +435,17 @@ for (lk, subs), a in zip(heads, at):
     k = len(subs); ll += struct.pack('>HHH', 7, 0x10 if lk.LookupFlag else 0, k) + b''.join(struct.pack('>H', 8 + 2 * k + 8 * j) for j in range(k)) + struct.pack('>H', getattr(lk, 'MarkFilteringSet', 0) or 0)
     for j, (ty, o, _) in enumerate(subs): ll += struct.pack('>HHI', 1, ty, p - (a + 8 + 2 * k + 8 * j) + o)
 ll += body
-feat = struct.pack('>H4sH', 1, b'calt', 8) + struct.pack('>HH', 0, len(order)) + b''.join(struct.pack('>H', len(L.nested) + i) for i in range(len(order)))
-lang = struct.pack('>HHHH', 0, 0xFFFF, 1, 0); script = struct.pack('>HH', 4, 0) + lang
+tags = sorted(L.top)
+records = struct.pack('>H', len(tags))
+tables = b''
+for tag in tags:
+    lookup_ids = {id(lk) for lk in L.top[tag]}
+    indices = [i for i, lk in enumerate(order, len(L.nested)) if id(lk) in lookup_ids]
+    records += struct.pack('>4sH', tag.encode('ascii'), 2 + 6 * len(tags) + len(tables))
+    tables += struct.pack(f'>HH{len(indices)}H', 0, len(indices), *indices)
+feat = records + tables
+lang = struct.pack(f'>HHH{len(tags)}H', 0, 0xFFFF, len(tags), *range(len(tags)))
+script = struct.pack('>HH', 4, 0) + lang
 scr = struct.pack('>H4sH4sH', 2, b'DFLT', 14, b'latn', 14) + script
 gsub = struct.pack('>HHHHH', 1, 0, 10, 10 + len(scr), 10 + len(scr) + len(feat))
 assert 10 + len(scr) + len(feat) < 65536

@@ -9,6 +9,7 @@ import uharfbuzz as hb
 H = os.path.dirname(os.path.abspath(__file__))
 M = json.load(open(os.path.join(H, "..", "src", "meta.json")))
 ANSWER = {int(k): v for k, v in M["answer"].items()}
+DISPLAY = {int(k): v for k, v in M["text"].items()} | ANSWER
 font = hb.Font(hb.Face(hb.Blob.from_file_path(os.path.join(H, "..", "dist", "math.ttf"))))
 F = 8                       # the font cuts every step to 8 decimals
 ONE, LIMIT = 10 ** F, 10 ** (12 + F)
@@ -23,17 +24,32 @@ CASES = {
     "2+2": "", "x+2=": "", "1.2.3=": "", "2+2=4": "", "2+=": "", "(1+2=": "", "a = b": "",
 }
 
+DISPLAY_CASES = {
+    "12*(3+4)=": ("12*(3+4)= 84", "84"),
+    "  2 + 2 = ": ("  2 + 2 = 4 ", "  4 "),
+    "Total 3*4= kg": ("Total 3*4= 12 kg", "Total 12 kg"),
+    "1+1= 2*3=": ("1+1= 2 2*3= 6", "2 6"),
+    "2+= 1+1=": ("2+= 1+1= 2", "2+= 2"),
+    "1/0=": ("1/0= undefined", "undefined"),
+    "2+2": ("2+2", "2+2"),
+    "2+2=4": ("2+2=4", "2+2=4"),
+}
+
 
 class Error(Exception):
     pass
 
 
-def answer(s):
+def shape(s, features=None):
     b = hb.Buffer()
     b.add_str(s)
     b.guess_segment_properties()
-    hb.shape(font, b, {})
-    return "".join(ANSWER.get(g.codepoint, "") for g in b.glyph_infos).strip()
+    hb.shape(font, b, features)
+    return [g.codepoint for g in b.glyph_infos]
+
+
+def answer(s):
+    return "".join(ANSWER.get(g, "") for g in shape(s)).strip()
 
 
 def check(v):
@@ -113,6 +129,11 @@ if __name__ == "__main__":
     count, first = (int(x) for x in (sys.argv[1:] + ["2000", "0"][len(sys.argv) - 1:])[:2])
     wrong = [(s, answer(s), w) for s, w in CASES.items() if answer(s) != w]
     print("%d of %d fixed cases right" % (len(CASES) - len(wrong), len(CASES)))
+    for s, (default, result_only) in DISPLAY_CASES.items():
+        for features, want in ((None, default), ({"RSLT": 0}, default), ({"RSLT": 1}, result_only)):
+            got = "".join(DISPLAY.get(g, "\ufffd") for g in shape(s, features))
+            if got != want:
+                wrong.append((f"{s!r} with {features}", repr(got), repr(want)))
     right = silent = heavy = 0
     for seed in range(first, first + count):
         t = tree(random.Random(seed), 1 + seed % 4)

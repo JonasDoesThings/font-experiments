@@ -6,9 +6,21 @@ A font that works out calculations and draws the answer, using only OpenType sub
 
 The demo page explains how it works, shows the CSS to use the font and lists its limits. To build the font, see the [main README](../../README.md#build).
 
+## Result-only mode
+
+Add or remove the `result-only` class to switch views on the same text. With `RSLT` enabled, `12*(3+4)=` displays as `84`. Labels, incomplete expressions, and the underlying text stay intact. The calculation still uses `calt`.
+
+```css
+.math.result-only {
+  font-feature-settings: "RSLT" 1;
+}
+```
+
+In WebKit, spaces and some combinations of operators and parentheses can split a calculation into separate shaping runs. Each run can only use the text it receives, so some expressions may stay visible or give a partial result in either mode.
+
 ## Test
 
-Compares random calculations with exact integer arithmetic. Run from this folder:
+Compares random calculations with exact integer arithmetic and checks both display modes. Run from this folder:
 
 ```sh
 ../../.venv/bin/python test/run.py 2000             # [count] [first seed]
