@@ -9,16 +9,19 @@
 <link rel="stylesheet" href="../style.css">
 <style>
 @font-face{font-family:"math.ttf";src:url(math.woff2) format("woff2");font-display:block}
-textarea{display:block;width:100%;height:500px;margin:20px 0 0;border:1px solid #999;border-radius:0;padding:12px;background:#fff;color:#000;font:24px/1.6 "math.ttf",sans-serif;white-space:pre;resize:vertical}
+textarea{display:block;width:100%;height:500px;margin:8px 0 0;border:1px solid #999;border-radius:0;padding:12px;background:#fff;color:#000;font:24px/1.6 "math.ttf",sans-serif;white-space:pre;resize:vertical}
+#result-only:checked ~ textarea{font-feature-settings:"RSLT" 1}
 @media(max-width:760px){textarea{font-size:20px;height:430px}}
 </style>
 </head>
 <body>
 <p class="up"><a href="../">Font experiments</a> · <a href="https://jonasdoesthings.com/">jonasdoesthings.com</a></p>
 <h1>math.ttf</h1>
-<p>A font that does arithmetic. Type a calculation in the box and end it with <code>=</code>. The font works out the answer and draws it in blue. There is no JavaScript on this page. <a href="math.woff2" download>Download math.woff2</a> (37 KB) or <a href="math.ttf" download>download math.ttf</a> (312 KB). <a href="https://github.com/JonasDoesThings/font-experiments/tree/main/fonts/math">View source on GitHub</a>.</p>
+<p>A font that does arithmetic. Type a calculation in the box and end it with <code>=</code>. The font works out the answer and draws it in blue. There is no JavaScript on this page. <a href="math.woff2" download>Download math.woff2</a> (36 KB) or <a href="math.ttf" download>download math.ttf</a> (312 KB). <a href="https://github.com/JonasDoesThings/font-experiments/tree/main/fonts/math">View source on GitHub</a>.</p>
 
-<textarea aria-label="Calculations" spellcheck="false" autocapitalize="off" autocomplete="off">
+<input type="checkbox" id="result-only" aria-controls="calculations">
+<label for="result-only">Show results only (OpenType feature <code>RSLT</code>)</label>
+<textarea id="calculations" aria-label="Calculations" spellcheck="false" autocapitalize="off" autocomplete="off">
 12*(3+4)=
 0.1+0.2=
 22/7=
@@ -42,7 +45,7 @@ Split (48.50+12.30)/4=
 <tr><th>Answer, highest digit first<td>=<td>1<td>3<td>2
 </table></div>
 <p>Every number has 21 digits: 12 before the decimal point, 8 after it, and one to notice an overflow. Multiplication and division are done as on paper, one digit at a time. A power is a series of multiplications.</p>
-<p>Fonts have no loops, so the font lists every step as often as it may be needed, 6,243 passes in total. The passes share their rules, which keeps the file small.</p>
+<p>Fonts have no loops, so the font lists every step as often as it may be needed, 6,246 passes in total. The passes share their rules, which keeps the file small.</p>
 
 <h2>What you can type</h2>
 <ul>
@@ -71,6 +74,9 @@ Split (48.50+12.30)/4=
 .math {
   font-family: "math.ttf";
   white-space: pre; /* a calculation has to stay on one line */
+}
+.math.result-only {
+  font-feature-settings: "RSLT" 1;
 }</pre>
 <p>The letters come from the Liberation fonts, so math.ttf is licensed under the <a href="https://openfontlicense.org">SIL Open Font License 1.1</a>. The code and this page are <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a>.</p>
 </body>
