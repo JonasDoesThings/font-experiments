@@ -16,7 +16,7 @@ Fonts that do more than draw letters. They use only OpenType tables and run in a
 
 ## Browser support
 
-The demos work in Chromium, Firefox and Safari on macOS. In WPE WebKit 27.2 on Linux, `html.ttf` draws lines on top of each other and `gcode.ttf` flattens the toolpath. If you see this, try Chromium or Firefox. `math.ttf` is unaffected by this positioning issue.
+The demos work in Chromium, Firefox and Safari on macOS. In WPE WebKit 27.2 on Linux, a [glyph positioning bug](https://bugs.webkit.org/show_bug.cgi?id=255972#c11) causes `html.ttf` to draw lines on top of each other and `gcode.ttf` to flatten the toolpath. If you see this, try Chromium or Firefox. `math.ttf` is unaffected.
 
 ## Build
 
