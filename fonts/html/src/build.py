@@ -1379,7 +1379,7 @@ order = [name(i) for i in range(TOTAL)]
 fb_ = FontBuilder(U, isTTF=True)
 fb_.setupGlyphOrder(order)
 cm = {ord(ch): name(S + i) for i, ch in enumerate(CH)}
-for x in (9, 10, 13):
+for x in (9, 10, 13, 0x202f):       # U+202F is for Safari, see the README
     cm[x] = name(S)
 fb_.setupCharacterMap(cm)
 empty = Glyph()

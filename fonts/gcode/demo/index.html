@@ -110,7 +110,7 @@ textarea{display:block;width:100%;height:100%;min-height:200px;margin:0;border:1
 </ul>
 
 <h2>Use</h2>
-<p>Put the program in an element with this class. Line breaks in HTML count as spaces, so start every line with <code>G0</code> or <code>G1</code> and write comments in brackets, or use <code>↵</code> between the lines.</p>
+<p>Put the program in an element with this class. Line breaks in HTML count as spaces, so start every line with <code>G0</code> or <code>G1</code> and write comments in brackets, or use <code>↵</code> between the lines. For Safari, leave only one space or line break in a row.</p>
 <pre>@font-face {
   font-family: "gcode.ttf";
   src: url("gcode.woff2") format("woff2");
@@ -499,11 +499,12 @@ const code = $("code"), plot = $("plot"), upto = $("upto"), run = $("run");
 const LIMIT = {X: 20, Y: 20, Z: 12};
 let lines = [], cursor = -1, timer = 0;
 
-// the font draws; this only copies the text and says what to draw
+// the font draws; this only copies the text and says what to draw. Safari cuts a text in two where it
+// collapses spaces, and the font then sees two programs, so only one of them stays.
 function draw() {
   const n = +upto.value;
   plot.textContent = lines.slice(0, n)
-    .map((line, i) => line.replace(/[^ -~\u00a0-\u00ff–—‘’“”•…€→]/g, " ") + (i === cursor ? "▼" : "")).join("↵") || "↵";
+    .map((line, i) => line.replace(/[^ -~\u00a0-\u00ff–—‘’“”•…€→]/g, " ").replace(/ +/g, " ") + (i === cursor ? "▼" : "")).join("↵") || "↵";
   const features = [document.querySelector("[name=view]:checked").value === "top" && '"TOPV"', $("travel").checked && '"TRAV"'].filter(Boolean);
   plot.style.fontFeatureSettings = features.join(",") || "normal";
   $("where").textContent = `line ${n} of ${lines.length}`;
