@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>gcode.ttf</title>
+<meta name="description" content="A font that draws the toolpath of G-code, using only OpenType tables.">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+/* the style.css of the website */
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0 auto;max-width:1180px;padding:24px 16px 48px;background:#fff;color:#000;color-scheme:light;font:17px/1.45 "Times New Roman",Times,"Liberation Serif",serif}
+h1{font-size:32px;line-height:1.2;margin:0 0 8px}
+h2{font-size:22px;line-height:1.25;margin:40px 0 8px}
+p,ul{margin:0 0 12px;max-width:70ch}
+ul{padding-left:24px}
+a{color:#00e}
+code,pre{font-family:"Courier New",Courier,"Liberation Mono",monospace;font-size:15px}
+pre{margin:0 0 12px;padding:12px;border:1px solid #999;overflow-x:auto;line-height:1.35}
+.scroll{overflow-x:auto;margin:0 0 16px}
+table{border-collapse:collapse}
+td{white-space:nowrap;border:1px solid #999;min-width:32px;padding:4px 8px;text-align:center}
+th{font-weight:400;text-align:left;padding:4px 16px 4px 0;white-space:nowrap}
+.up{margin:0 0 20px}
+</style>
+<style>
+@font-face{font-family:"gcode.ttf";src:url(../dist/gcode.woff2) format("woff2"),url(../dist/gcode.ttf) format("truetype");font-display:block}
+.controls{display:flex;flex-wrap:wrap;gap:4px 28px;margin:20px 0 8px}
+.controls label{display:inline-flex;align-items:center;gap:6px;min-height:36px}
+.controls span{display:inline-flex;flex-wrap:wrap;gap:0 14px;align-items:center}
+select,input,button{font:inherit;margin:0}
+.play{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,740px);grid-template-rows:auto auto;gap:8px 12px}
+/* the source is set in the same font, with ligatures off and its syntax colours on */
+textarea{display:block;width:100%;height:100%;min-height:200px;margin:0;border:1px solid #999;border-radius:0;padding:12px;background:#fff;color:#000;font:17px/1.35 "gcode.ttf",monospace;font-variant-ligatures:none;font-feature-settings:"SYNX";white-space:pre;overflow:auto;resize:none}
+#frame{border:1px solid #999;container-type:inline-size;overflow:clip}
+#note{margin:0;min-height:36px;align-content:center}
+#bar{display:flex;align-items:center;gap:12px;min-height:36px}
+#bar button{min-width:76px;min-height:32px}
+#bar input{flex:1;min-width:60px}
+#bar output{min-width:9.5em;text-align:right;font-variant-numeric:tabular-nums}
+@media(max-width:760px){.play{grid-template-columns:minmax(0,1fr);grid-template-rows:none}#frame{order:1}#bar{order:2}textarea{order:3;height:240px}#note{order:4}}
+
+/* this is the whole renderer */
+.gcode{
+  font-family:"gcode.ttf"; white-space:nowrap;
+  width:20em; height:19em; line-height:19em;
+}
+.gcode{font-size:5cqw}
+</style>
+</head>
+<body>
+<p class="up"><a href="https://fonts.jonasdoesthings.com/">Font experiments</a> · <a href="https://jonasdoesthings.com/">jonasdoesthings.com</a></p>
+<h1>gcode.ttf</h1>
+<p>A font that draws G-code, the language of 3D printers. Both boxes below contain the same text in the same font. In the second one its ligatures are on. They keep track of the nozzle and draw every move. <a href="../dist/gcode.woff2" download>Download gcode.woff2</a> (377 KB). <a href="https://github.com/JonasDoesThings/font-experiments">View source on GitHub</a>.</p>
+
+<div class="controls">
+  <label>Example <select id="example"></select></label>
+  <span role="radiogroup" aria-label="View">
+    <label><input type="radio" name="view" value="iso" checked> isometric</label>
+    <label><input type="radio" name="view" value="top"> from above</label>
+  </span>
+  <label><input type="checkbox" id="travel" checked> <span>travel moves</span></label>
+</div>
+<div class="play">
+  <textarea id="code" aria-label="G-code" aria-describedby="note" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off"></textarea>
+  <div id="frame"><div id="plot" class="gcode" role="img" aria-label="The toolpath, drawn by the font"></div></div>
+  <p id="note" role="status"></p>
+  <div id="bar"><button id="run" type="button">Print</button><input type="range" id="upto" min="0" aria-label="Draw up to line"><output id="where" for="upto"></output></div>
+</div>
+
+<h2>How it works</h2>
+<p>OpenType fonts can replace a glyph depending on the glyphs around it. About 80 passes of such rules turn the text into strokes. These are some of the steps for two moves:</p>
+<div class="scroll"><table>
+<tr><th>Source<td>G0<td>X3<td>Y4<td>Z1<td>G1<td>X8<td><td>
+<tr><th>Position after the move<td>travel<td>3<td>4<td>1<td>print<td>8<td>4<td>1
+<tr><th>Position before it<td><td>0<td>0<td>0<td><td>3<td>4<td>1
+<tr><th>Difference<td><td>+3<td>+4<td>+1<td><td>+5<td>0<td>0
+<tr><th>On the screen, in half steps<td><td colspan="3">1 left, 9 up<td><td colspan="3">5 right, 5 up
+<tr><th>Stroke<td colspan="4">grey dashes, from 0, 0, 0<td colspan="4">bead in the colour of layer 1, from 3, 4, 1
+</table></div>
+<ul>
+  <li>Numbers are glyphs in numeric order, so a subtraction replaces a glyph with one a few places earlier.</li>
+  <li>In this projection, one step up looks the same as one step along X plus one along Y. That is why 42,025 possible moves need only 1,825 shapes. Each of them exists once per colour.</li>
+  <li>A second set of rules moves each stroke to its place, one step for X, one for Y and one for Z.</li>
+  <li>G-code prints from the bottom up. Later glyphs are painted over earlier ones, so higher layers hide what is below them.</li>
+  <li>The view from above is an OpenType feature. So is hiding the travel moves.</li>
+  <li>JavaScript only copies the text into the second box. It replaces line breaks with <code>↵</code>, because a font cannot look past the end of a line, and marks the line you are editing with <code>▼</code>.</li>
+</ul>
+
+<h2>What you can type</h2>
+<ul>
+  <li><code>G0</code> travels, <code>G1</code> prints. X and Y go from 0 to 20, Z from 0 to 12, all in whole steps.</li>
+  <li>Coordinates are absolute. An axis you leave out stays where it is, and so does <code>G0</code> or <code>G1</code> on a new line.</li>
+  <li>Comments, in the form <code>; comment</code> or <code>(comment)</code>.</li>
+  <li>Everything grey in the source is ignored, such as <code>E</code>, <code>F</code>, <code>M104</code> or <code>G28</code>.</li>
+</ul>
+
+<h2>Limits</h2>
+<ul>
+  <li>Fractions are cut off. Values outside the build volume are drawn at its edge.</li>
+  <li>No arcs (<code>G2</code>, <code>G3</code>) and no relative coordinates (<code>G91</code>).</li>
+  <li>The font does not sort by depth. Within a layer, draw the back first, or its walls cover a bit of the front ones at the corners.</li>
+  <li>A diagonal that goes as far along X as along Y points straight at the viewer, so the isometric view shows it as a vertical line.</li>
+  <li>Every edit makes the browser read the whole program again. For 2,000 lines, Chromium 161 needs about 0.3 seconds.</li>
+  <li>Copying text and screen readers give you the source.</li>
+  <li>Tested in Chromium and Firefox, not in Safari.</li>
+</ul>
+
+<h2>Use</h2>
+<p>Put the program in an element with this class. Line breaks in HTML count as spaces, so start every line with <code>G0</code> or <code>G1</code> and write comments in brackets, or use <code>↵</code> between the lines.</p>
+<pre>@font-face {
+  font-family: "gcode.ttf";
+  src: url("gcode.woff2") format("woff2");
+}
+.gcode {
+  font-family: "gcode.ttf";
+  font-size: 30px;       /* the drawing is 20em wide and 19em high */
+  line-height: 19em;
+  width: 20em;
+  white-space: nowrap;   /* the program has to stay on one line */
+  font-feature-settings: "TOPV", "HIDE";   /* optional: from above, without travel moves */
+}</pre>
+<p>The letters come from the Liberation fonts, so gcode.ttf is licensed under the <a href="https://openfontlicense.org">SIL Open Font License 1.1</a>. The code and this page are <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a>.</p>
+
+<script>
+const EXAMPLES = {
+"Boat": `; hull
+G0 X19 Y7 Z1
+G1 Y13
+G1 X8
+G1 X5 Y12
+G1 X4 Y10
+G1 X5 Y8
+G1 X8 Y7
+G1 X19
+G0 X19 Y6 Z2
+G1 Y14
+G1 X8
+G1 X3 Y12
+G1 X2 Y10
+G1 X3 Y8
+G1 X8 Y6
+G1 X19
+; deck
+G0 X18 Y14 Z3
+G1 X5
+G0 X3 Y13
+G1 X18
+G0 X18 Y12
+G1 X2
+G0 X1 Y11
+G1 X18
+G0 X18 Y10
+G1 X1
+G0 X1 Y9
+G1 X18
+G0 X18 Y8
+G1 X2
+G0 X3 Y7
+G1 X18
+G0 X18 Y6
+G1 X5
+; sides
+G0 X19 Y5 Z3
+G1 Y15
+G1 X8
+G1 X4 Y14
+G1 X1 Y12
+G1 X0 Y10
+G1 X1 Y8
+G1 X4 Y6
+G1 X8 Y5
+G1 X19
+G0 X19 Y5 Z4
+G1 Y15
+G1 X8
+G1 X4 Y14
+G1 X1 Y12
+G1 X0 Y10
+G1 X1 Y8
+G1 X4 Y6
+G1 X8 Y5
+G1 X19
+; cabin
+G0 X17 Y7 Z4
+G1 Y13
+G1 X9
+G1 Y7
+G1 X17
+G0 X17 Y7 Z5
+G1 Y13
+G1 X9
+G1 Y7
+G1 X17
+G0 X17 Y7 Z6
+G1 Y13
+G1 X9
+G1 Y11
+G0 Y9
+G1 Y7
+G1 X11
+G0 X15
+G1 X17
+G0 X17 Y7 Z7
+G1 Y13
+G1 X9
+G1 Y11
+G0 Y9
+G1 Y7
+G1 X11
+G0 X15
+G1 X17
+G0 X17 Y7 Z8
+G1 Y13
+G1 X9
+G1 Y7
+G1 X17
+; roof
+G0 X18 Y14 Z9
+G1 X8
+G0 X8 Y13
+G1 X18
+G0 X18 Y12
+G1 X8
+G0 X8 Y11
+G1 X18
+G0 X18 Y10
+G1 X8
+G0 X8 Y9
+G1 X18
+G0 X18 Y8
+G1 X8
+G0 X8 Y7
+G1 X18
+G0 X18 Y6
+G1 X8
+; funnel
+G0 X15 Y9 Z10
+G1 Y11
+G1 X13
+G1 Y9
+G1 X15
+G0 X15 Y9 Z11
+G1 Y11
+G1 X13
+G1 Y9
+G1 X15
+G0 X15 Y9 Z12
+G1 Y11
+G1 X13
+G1 Y9
+G1 X15`,
+"House": `; walls, with a door and a window
+G0 X17 Y4 Z1
+G1 Y16
+G1 X3
+G1 Y4
+G1 X8
+G0 X12
+G1 X17
+G0 X17 Y4 Z2
+G1 Y16
+G1 X3
+G1 Y4
+G1 X8
+G0 X12
+G1 X17
+G0 X17 Y4 Z3
+G1 Y16
+G1 X3
+G1 Y12
+G0 Y8
+G1 Y4
+G1 X8
+G0 X12
+G1 X17
+G0 X17 Y4 Z4
+G1 Y16
+G1 X3
+G1 Y12
+G0 Y8
+G1 Y4
+G1 X8
+G0 X12
+G1 X17
+G0 X17 Y4 Z5
+G1 Y16
+G1 X3
+G1 Y4
+G1 X17
+; roof
+G0 X18 Y4 Z6
+G1 Y16
+G1 X2
+G1 Y4
+G1 X18
+G0 X18 Y5 Z7
+G1 Y15
+G1 X2
+G1 Y5
+G1 X18
+G0 X18 Y6 Z8
+G1 Y14
+G1 X2
+G1 Y6
+G1 X18
+G0 X18 Y7 Z9
+G1 Y13
+G1 X2
+G1 Y7
+G1 X18
+G0 X18 Y8 Z10
+G1 Y12
+G1 X2
+G1 Y8
+G1 X18
+G0 X18 Y9 Z11
+G1 Y11
+G1 X2
+G1 Y9
+G1 X18
+G0 X18 Y10 Z12
+G1 X2`,
+"Castle": `; walls with a gate
+G0 X16 Y4 Z1
+G1 Y16
+G1 X4
+G1 Y4
+G1 X8
+G0 X12
+G1 X16
+G0 X16 Y4 Z2
+G1 Y16
+G1 X4
+G1 Y4
+G1 X8
+G0 X12
+G1 X16
+G0 X16 Y4 Z3
+G1 Y16
+G1 X4
+G1 Y4
+G1 X8
+G0 X12
+G1 X16
+G0 X16 Y4 Z4
+G1 Y16
+G1 X4
+G1 Y4
+G1 X8
+G0 X12
+G1 X16
+G0 X16 Y4 Z5
+G1 Y16
+G1 X4
+G1 Y4
+G1 X16
+G0 X16 Y4 Z6
+G1 Y16
+G1 X4
+G1 Y4
+G1 X16
+G0 X16 Y4 Z7
+G1 Y16
+G1 X4
+G1 Y4
+G1 X16
+; parapet
+G0 X17 Y2 Z8
+G1 Y17
+G1 X2
+G1 Y2
+G1 X17
+G0 X17 Y2 Z9
+G1 Y17
+G1 X2
+G1 Y2
+G1 X17
+; battlements
+G0 X17 Y2 Z10
+G1 Y5
+G0 Y8
+G1 Y11
+G0 Y14
+G1 Y17
+G1 X14
+G0 X11
+G1 X8
+G0 X5
+G1 X2
+G1 Y14
+G0 Y11
+G1 Y8
+G0 Y5
+G1 Y2
+G1 X5
+G0 X8
+G1 X11
+G0 X14
+G1 X17
+G0 X17 Y2 Z11
+G1 Y5
+G0 Y8
+G1 Y11
+G0 Y14
+G1 Y17
+G1 X14
+G0 X11
+G1 X8
+G0 X5
+G1 X2
+G1 Y14
+G0 Y11
+G1 Y8
+G0 Y5
+G1 Y2
+G1 X5
+G0 X8
+G1 X11
+G0 X14
+G1 X17`,
+"Spiral": `; every side climbs one layer
+G0 X18 Y2 Z0
+G1 X18 Y18 Z1
+G1 X2 Y18 Z2
+G1 X2 Y4 Z3
+G1 X16 Y4 Z4
+G1 X16 Y16 Z5
+G1 X4 Y16 Z6
+G1 X4 Y6 Z7
+G1 X14 Y6 Z8
+G1 X14 Y14 Z9
+G1 X6 Y14 Z10
+G1 X6 Y8 Z11
+G1 X12 Y8 Z12`,
+"Box": `; floor
+G0 X16 Y6 Z0
+G1 Y14
+G1 X4
+G1 Y6
+G1 X16
+; posts, back to front
+G0 X16 Y14 Z0
+G1 Z7
+G0 X16 Y6 Z0
+G1 Z7
+G0 X4 Y14 Z0
+G1 Z7
+G0 X4 Y6 Z0
+G1 Z7
+; lid
+G0 X16 Y6 Z7
+G1 Y14
+G1 X4
+G1 Y6
+G1 X16`
+};
+
+const $ = id => document.getElementById(id);
+const code = $("code"), plot = $("plot"), upto = $("upto"), run = $("run");
+const LIMIT = {X: 20, Y: 20, Z: 12};
+let lines = [], cursor = -1, timer = 0;
+
+// the font draws; this only copies the text and says what to draw
+function draw() {
+  const n = +upto.value;
+  plot.textContent = lines.slice(0, n)
+    .map((line, i) => line.replace(/[^ -~\u00a0-\u00ff–—‘’“”•…€→]/g, " ") + (i === cursor ? "▼" : "")).join("↵") || "↵";
+  const off = [document.querySelector("[name=view]:checked").value === "top" && '"TOPV"', !$("travel").checked && '"HIDE"'].filter(Boolean);
+  plot.style.fontFeatureSettings = off.join(",") || "normal";
+  $("where").textContent = `line ${n} of ${lines.length}`;
+}
+
+function scroll() {                          // show the line that is being printed
+  code.scrollTop = (+upto.value + 1) * code.scrollHeight / (lines.length + 1) - code.clientHeight / 2;
+}
+
+function note() {
+  for (const [i, line] of lines.entries()) {
+    const bare = line.replace(/;.*|\([^)]*\)?/g, "");
+    if (/^\s*(M|T|G(?!0*[01](?![\d.])))/i.test(bare)) continue;
+    for (const [word, axis, value] of bare.matchAll(/([XYZ])\s*(-?\d*\.?\d+)/gi)) {
+      const max = LIMIT[axis.toUpperCase()], drawn = Math.min(max, Math.max(0, Math.trunc(value)));
+      if (drawn != value) return `Line ${i + 1}: ${word} is drawn at ${drawn}.` + (value < 0 || value > max ? ` ${axis.toUpperCase()} goes from 0 to ${max}.` : "");
+    }
+  }
+  return "Put the cursor on a line to see its move.";
+}
+
+function read() {                            // the text has changed
+  lines = code.value.split("\n");
+  upto.max = lines.length;
+  upto.value = lines.length;
+  $("note").textContent = note();
+}
+
+function stop() {
+  cancelAnimationFrame(timer);
+  timer = 0;
+  run.textContent = "Print";
+}
+
+function follow() {                          // the cursor has moved
+  if (document.activeElement !== code) return;
+  const line = code.value.slice(0, code.selectionEnd).split("\n").length - 1;
+  if (line === cursor && !timer) return;
+  stop();
+  cursor = line;
+  upto.value = lines.length;
+  draw();
+}
+
+function load() {
+  stop();
+  code.value = EXAMPLES[$("example").value];
+  code.scrollTop = 0;
+  cursor = -1;
+  read();
+  draw();
+}
+
+for (const name in EXAMPLES) $("example").add(new Option(name));
+$("example").addEventListener("change", load);
+code.addEventListener("input", () => { stop(); read(); cursor = -1; follow(); });
+document.addEventListener("selectionchange", follow);
+code.addEventListener("focus", follow);
+for (const el of document.querySelectorAll("[name=view],#travel")) el.addEventListener("change", draw);
+upto.addEventListener("input", () => { stop(); cursor = -1; draw(); scroll(); });
+run.addEventListener("click", () => {
+  if (timer) return stop();
+  run.textContent = "Pause";
+  cursor = -1;
+  const from = +upto.value < lines.length ? +upto.value : 0, began = performance.now();
+  const step = now => {
+    upto.value = from + Math.floor(Math.max(0, now - began) / 70);
+    draw();
+    scroll();
+    if (+upto.value < lines.length) timer = requestAnimationFrame(step); else stop();
+  };
+  timer = requestAnimationFrame(step);
+});
+load();
+</script>
+</body>
+</html>

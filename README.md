@@ -6,10 +6,13 @@ Fonts that do more than draw letters. They use only OpenType tables and run in a
 |---|---|---|
 | [html.ttf](fonts/html) | Renders HTML source as a page | [Demo](https://fonts.jonasdoesthings.com/html/) |
 | [math.ttf](fonts/math) | Works out calculations and draws the answer | [Demo](https://fonts.jonasdoesthings.com/math/) |
+| [gcode.ttf](fonts/gcode) | Draws the toolpath of G-code | [Demo](https://fonts.jonasdoesthings.com/gcode/) |
 
 [![html.ttf](fonts/html/screenshot.png)](fonts/html)
 
 [![math.ttf](fonts/math/screenshot.png)](fonts/math)
+
+[![gcode.ttf](fonts/gcode/screenshot.png)](fonts/gcode)
 
 ## Build
 
@@ -20,6 +23,7 @@ python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 .venv/bin/python fonts/html/src/build.py --woff2   # fonts/html/dist/, about 30 s
 .venv/bin/python fonts/math/src/build.py           # fonts/math/dist/, about 3 s
+.venv/bin/python fonts/gcode/src/build.py --woff2  # fonts/gcode/dist/, about 30 s
 ```
 
 ## Layout
@@ -30,7 +34,7 @@ python3 -m venv .venv
 
 ## Website
 
-GitHub Pages publishes the root of `gh-pages`: a landing page, and a page per font in `html/` and `math/`.
+GitHub Pages publishes the root of `gh-pages`: a landing page, and a page per font in `html/`, `math/` and `gcode/`.
 
 ```sh
 git fetch origin
