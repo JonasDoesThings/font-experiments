@@ -14,6 +14,10 @@ Fonts that do more than draw letters. They use only OpenType tables and run in a
 
 [![gcode.ttf](fonts/gcode/screenshot.png)](fonts/gcode)
 
+## Browser support
+
+The demos work in Chromium, Firefox and Safari on macOS. In WPE WebKit 27.2 on Linux, `html.ttf` draws lines on top of each other and `gcode.ttf` flattens the toolpath. If you see this, try Chromium or Firefox. `math.ttf` is unaffected by this positioning issue.
+
 ## Build
 
 Needs Python 3 and the Liberation fonts 2.x (Debian: `fonts-liberation`; other locations: set `LIBERATION=/path/to/fonts/`).
@@ -42,7 +46,14 @@ git worktree add ../font-experiments-pages gh-pages
 python3 -m http.server -d ../font-experiments-pages
 ```
 
-To update a font there, copy its `dist/<name>.woff2` into `<name>/` of that checkout, then commit and push to `gh-pages`.
+After rebuilding a font, copy both files to the website checkout. The demos load the WOFF2 file and offer both formats for download.
+
+```sh
+name=gcode  # or html or math
+cp "fonts/$name/dist/$name.woff2" "fonts/$name/dist/$name.ttf" "../font-experiments-pages/$name/"
+```
+
+Check the demo and both download links, then commit and push the changes to `gh-pages`.
 
 ## License
 
