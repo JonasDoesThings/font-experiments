@@ -11,10 +11,16 @@
 @font-face{font-family:"html.ttf";src:url(html/html.woff2) format("woff2");font-display:block}
 @font-face{font-family:"math.ttf";src:url(math/math.woff2) format("woff2");font-display:block}
 .demo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-width:760px;margin:0 0 12px}
-.demo>*{margin:0;border:1px solid #999;padding:12px;overflow:clip}
-.demo pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.demo>*{margin:0;border:1px solid #999;padding:12px;overflow:clip;min-height:132px}
+.html-demo>*{min-height:168px}
+.demo textarea{display:block;width:100%;min-width:0;border-radius:0;background:#fff;color:#000;font:15px/1.35 "Courier New",Courier,"Liberation Mono",monospace;white-space:pre-wrap;overflow-wrap:anywhere;overflow:auto;resize:vertical}
+.demo textarea:focus-visible{outline:2px solid #00e;outline-offset:-3px}
+.math-demo textarea{white-space:pre;overflow-wrap:normal;overflow-x:auto;overflow-y:hidden}
 .html{font:16px "html.ttf";font-feature-settings:"VWPT" 12;white-space:nowrap;text-rendering:geometricPrecision;writing-mode:vertical-rl;text-orientation:sideways;transform-origin:0 0;transform:rotate(-90deg) translateX(-100%)}
-.math{font:22px/1.6 "math.ttf";white-space:pre}
+.math{font:22px/1.6 "math.ttf";white-space:pre;overflow-x:auto;overflow-y:hidden}
+.actions{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px}
+.reset{font:inherit;color:#00e;background:none;border:0;padding:0;text-decoration:underline;cursor:pointer}
+.reset:hover{text-decoration-thickness:2px}
 @media(max-width:560px){.demo{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
@@ -23,16 +29,16 @@
 <p>Fonts that do more than draw letters. They use only OpenType tables, the same rules that turn <i>f</i> and <i>i</i> into a ligature, and they run in an ordinary browser without JavaScript. <a href="https://github.com/JonasDoesThings/font-experiments">View source on GitHub</a>.</p>
 
 <h2><a href="html/">html.ttf</a></h2>
-<p>Renders HTML. Both boxes contain the same text, and the second one is set in html.ttf.</p>
-<div class="demo">
-<pre>&lt;h2&gt;Shopping&lt;/h2&gt;
+<p>Renders HTML. Edit the source; the second box is set in html.ttf and updates as you type.</p>
+<div class="demo html-demo" data-demo="html">
+<textarea class="source" aria-label="HTML source" spellcheck="false" autocapitalize="off" autocomplete="off" rows="7">&lt;h2&gt;Shopping&lt;/h2&gt;
 &lt;ul&gt;
 &lt;li&gt;&lt;b&gt;Bread&lt;/b&gt;
 &lt;li&gt;&lt;s&gt;Milk&lt;/s&gt;
 &lt;li&gt;&lt;mark&gt;Coffee&lt;/mark&gt;
 &lt;/ul&gt;
-&lt;button&gt;Order&lt;/button&gt;</pre>
-<div><div class="html" role="img" aria-label="The source, rendered by the font">&lt;h2&gt;Shopping&lt;/h2&gt;
+&lt;button&gt;Order&lt;/button&gt;</textarea>
+<div class="output"><div class="html" role="img" aria-label="The source, rendered by html.ttf">&lt;h2&gt;Shopping&lt;/h2&gt;
 &lt;ul&gt;
 &lt;li&gt;&lt;b&gt;Bread&lt;/b&gt;
 &lt;li&gt;&lt;s&gt;Milk&lt;/s&gt;
@@ -40,18 +46,37 @@
 &lt;/ul&gt;
 &lt;button&gt;Order&lt;/button&gt;</div></div>
 </div>
-<p><a href="html/">Try html.ttf</a></p>
+<p class="actions"><a href="html/">Try html.ttf</a> <button class="reset" type="button" data-reset="html" aria-label="Reset html.ttf preview" hidden>Reset</button></p>
 
 <h2><a href="math/">math.ttf</a></h2>
-<p>Does arithmetic. Both boxes contain the same text, and the second one is set in math.ttf.</p>
-<div class="demo">
-<pre>12*(3+4)=
+<p>Does arithmetic. Edit the calculations and end each with <code>=</code>; the second box is set in math.ttf and updates as you type.</p>
+<div class="demo math-demo" data-demo="math">
+<textarea class="source" aria-label="Calculations" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" rows="3">12*(3+4)=
 0.1+0.2=
-100*1.05^10=</pre>
-<div class="math" role="img" aria-label="The calculations with the answers 84, 0.3 and 162.889462">12*(3+4)=
+100*1.05^10=</textarea>
+<div class="output"><div class="math" role="img" aria-label="The calculations with answers, rendered by math.ttf">12*(3+4)=
 0.1+0.2=
 100*1.05^10=</div>
 </div>
-<p><a href="math/">Try math.ttf</a></p>
+</div>
+<p class="actions"><a href="math/">Try math.ttf</a> <button class="reset" type="button" data-reset="math" aria-label="Reset math.ttf preview" hidden>Reset</button></p>
+
+<script>
+document.querySelectorAll("[data-demo]").forEach(demo => {
+  const source = demo.querySelector(".source");
+  const preview = demo.querySelector(".output > *");
+  const reset = document.querySelector(`[data-reset="${demo.dataset.demo}"]`);
+  const update = () => {
+    preview.textContent = source.value;
+    reset.hidden = source.value === source.defaultValue;
+  };
+  source.addEventListener("input", update);
+  reset.addEventListener("click", () => {
+    source.value = source.defaultValue;
+    update();
+    source.focus();
+  });
+});
+</script>
 </body>
 </html>
