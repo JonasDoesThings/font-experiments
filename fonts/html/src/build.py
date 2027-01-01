@@ -679,12 +679,12 @@ kill = {0: one(SP, JUNK)}
 L.chain([([edge | set(ROOT + i for i in range(NV))], [{SP}], [], kill),
          ([], [{SP}], [edge | {SP}], kill)],
         filt=flow | set(R(ROOT, NV)))
-L.chain([([], [mgs | {SP}], [flow], {}),              # nothing follows: no line needed
-         ([], [mgs | {SP}], [], {0: L.single(const(mgs | {SP}, JUNK))})], filt=flow)
 L.chain([([{MG(a)}], [{MG(b_) for b_ in range(a)}], [],
           {0: L.single({MG(b_): MG(a) for b_ in range(a)})}) for a in range(1, 8)],
         filt=flow)
 L.chain([([], [mgs | {BRK}], [mgs], {0: L.single(const(mgs | {BRK}, JUNK))})], filt=flow)
+L.chain([([], [mgs | {SP}], [flow], {}),              # nothing follows, now that runs are one: no line needed
+         ([], [mgs | {SP}], [], {0: L.single(const(mgs | {SP}, JUNK))})], filt=flow)
 L.chain([([set(R(ROOT, NV))], [mgs], [], {0: L.single(const(mgs, MG(0)))})],
         filt=flow | set(R(ROOT, NV)))
 # spaces that must not break: table cells, buttons, fields, pre
