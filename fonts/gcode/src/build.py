@@ -27,7 +27,7 @@ from fontTools.ttLib.tables._g_l_y_f import Glyph
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "..", "shared"))
-from otl import Layout, cov, markmark, name  # noqa: E402
+from otl import Layout, advance, cov, markmark, name  # noqa: E402
 
 T0 = time.time()
 os.environ.setdefault("SOURCE_DATE_EPOCH", "1798761600")    # same input, same file
@@ -37,8 +37,11 @@ FONTS = os.path.join(os.environ.get("LIBERATION", "/usr/share/fonts/truetype/lib
 N, M = 20, 12               # the build volume: X and Y from 0 to N, Z from 0 to M
 EM = 1000
 BOX = 20000, 19000          # the drawing is 20 em wide and 19 em high
-ASC, DESC = 833, 300
-BOTTOM = (ASC - DESC) // 2 - BOX[1] // 2    # so that "line-height: 19em" fits the drawing exactly
+BOTTOM = (833 - 300) // 2 - BOX[1] // 2     # the letters reach from -300 to 833 and are level with its middle
+# The line is as high as the drawing. Safari only paints the parts of the page that the line of a text
+# reaches, whatever the size of its glyphs. Source text has to undo this with ascent-override: 83.3% and
+# descent-override: 30%.
+ASC, DESC = BOTTOM + BOX[1], -BOTTOM
 
 _n, _starts = 1, set()
 def alloc(k=1):
@@ -104,6 +107,8 @@ SIZE = [N + 1, N + 1, M + 1]
 W = 2 * N + 1
 FRAME, TAIL, NOZZLE, PAD, BLANK = (alloc() for _ in range(5))
 DIG = alloc(10)
+SPACES = 4
+BACK = alloc(SPACES)                        # BACK+k takes back the width of k + 1 spaces
 WG, WM, WLET, WDOT, WMINUS, WSP, WNL, WSEMI, WLP, WRP, WCUR, DEAD, FRAC, NEG = (alloc() for _ in range(14))
 WA = [alloc() for _ in "XYZ"]               # the letters X, Y and Z
 G0, G1, GX = (alloc() for _ in range(3))    # rapid, straight, any other command
@@ -129,18 +134,26 @@ REGS = U(*(R(a[i], SIZE[i]) for a in (V, CUR, A, MC, MP) for i in range(3)), *(R
 # =====================================================================
 # 4. Read the text
 # =====================================================================
-chain([([ALL], [ALL], [], {}), ([], [ALL], [], {0: multi({g: [FRAME, g] for g in ALL})})], c)
-chain([([], [ALL], [ALL], {}), ([], [ALL], [], {0: multi({g: [g, TAIL] for g in ALL})})], c)
 work = {"G": WG, "M": WM, "T": WM, "X": WA[0], "Y": WA[1], "Z": WA[2], ".": WDOT, "-": WMINUS, " ": WSP, "\u00a0": WSP,
         NEWLINE: WNL, CURSOR: WCUR, ";": WSEMI, "(": WLP, ")": WRP}
 single({src[ch]: DIG + int(ch) if ch in DIGITS else work.get(ch.upper(), WLET) for ch in CH}, c)
 dg = R(DIG, 10)
-text = U(dg, WG, WM, WLET, WDOT, WMINUS, WSP, WSEMI, WLP, WRP, WA)
+text = U(dg, WG, WM, WLET, WDOT, WMINUS, WSEMI, WLP, WRP, WA)
+# Safari gives every space its width back after shaping, even if the font has deleted it, and all that
+# follows moves to the right. So spaces stay, with their width, and the glyph after them takes it back.
+visible = U(text, WNL, WCUR)
+chain([([{WSP}] * SPACES, [{WSP}], [], {0: multi({WSP: []})})], c)
+chain([([visible] + [{WSP}] * k, [{WSP}], [], {}) for k in range(SPACES)]   # nothing but spaces: an empty line
+      + [([], [{WSP}], [U(visible, WSP)], {}), ([], [{WSP}], [], {0: multi({WSP: [WSP, WNL]})})], c)
+chain([([{WSP}] * k, [visible], [], {0: multi({g: [BACK + k - 1, g] for g in visible})}) for k in range(SPACES, 0, -1)], c)
+L.flag = 2                                  # from here on, no rule sees them: they are the only base glyphs
+chain([([visible], [visible], [], {}), ([], [visible], [], {0: multi({g: [FRAME, g] for g in visible})})], c)
+chain([([], [visible], [visible], {}), ([], [visible], [], {0: multi({g: [g, TAIL] for g in visible})})], c)
 switch(text, [({WSEMI, DEAD}, single({g: DEAD for g in text}))], filt=U(text, WNL, DEAD))           # ; comment
 kill([WSEMI, DEAD])
 text -= {WSEMI, WRP}
 switch(text, [({WLP, DEAD}, single({g: DEAD for g in text}))], filt=U(text, WNL, WRP, DEAD))        # (comment)
-kill([WLP, WRP, WSP, DEAD])
+kill([WLP, WRP, DEAD])
 L.ligatures({(WG, DIG): G0, (WG, DIG + 1): G1, (WG, DIG, DIG): G0, (WG, DIG, DIG + 1): G1}, c)
 chain([([], [{G0, G1}], [U(dg, WDOT)], {0: single({G0: GX, G1: GX})})], c)
 single({WG: GX, WM: GX}, c)
@@ -239,7 +252,7 @@ switch(shapes, [({COL + k}, single({**{HI + i: FI + k * NP + i for i in range(NP
 kill(U(REGS, R(COL, INK + 1)))
 
 # names for dbg.py
-CONSTANTS = "N M EM ASC DESC BOTTOM NC W WW NI NT NP INK".split()
+CONSTANTS = "N M EM ASC DESC BOTTOM NC W WW NI NT NP INK SPACES".split()
 REGISTERS = sorted([(v, k) for k, v in globals().items() if type(v) is int and v in _starts and len(k) > 1 and k not in CONSTANTS]
                    + [(v, k + "XYZ"[i]) for k, vs in globals().items() if type(vs) is list and len(vs) == 3 and _starts.issuperset(vs) for i, v in enumerate(vs)])
 
@@ -262,6 +275,8 @@ steps = {**{PREV[0] + v: iso(v, 0) for v in range(N + 1)}, **{PREV[1] + v: (v * 
          **{tPREV[0] + v: top(v, 0) for v in range(N + 1)}, **{tPREV[1] + v: (0, v * ST) for v in range(N + 1)}}
 first = U(R(PREV[0], N + 1), R(tPREV[0], N + 1))
 markmark(P, {**{g: (0, 0) for g in U(strokes, NOZZLE, tNOZZLE, set(steps) - first)}, **still}, {**steps, **still}, "mkmk")
+# the width of a space is added here, because some browsers round the widths of the glyphs themselves
+advance(P, {WSP: 600, **{BACK + k: -600 * (k + 1) for k in range(SPACES)}})
 
 # =====================================================================
 # 8. Shapes
@@ -553,7 +568,7 @@ gdef = ot.GDEF()
 gdef.Version = 0x00010002
 gdef.AttachList = gdef.LigCaretList = gdef.MarkAttachClassDef = None
 gdef.GlyphClassDef = ot.GlyphClassDef()
-gdef.GlyphClassDef.classDefs = {name(i): 1 if i in typed or i == PAD else 3 for i in range(1, TOTAL)}
+gdef.GlyphClassDef.classDefs = {name(i): 1 if i in typed or i in (WSP, PAD) or i in R(BACK, SPACES) else 3 for i in range(1, TOTAL)}
 gdef.MarkGlyphSetsDef = ot.MarkGlyphSetsDef()
 gdef.MarkGlyphSetsDef.MarkSetTableFormat = 1
 gdef.MarkGlyphSetsDef.Coverage = [cov(s) for s in sets]
@@ -587,7 +602,7 @@ ttf, woff = (os.path.join(OUT, "gcode." + x) for x in ("ttf", "woff2"))
 font.save(ttf)
 # for dbg.py and the tests: register names, and what the final glyphs show
 json.dump(dict(chars=CH, registers=REGISTERS, N=N, M=M, iso=ISO, top=TOP, FI=FI, FT=FT, NOZZLE=NOZZLE, tNOZZLE=tNOZZLE,
-               LABEL=LABEL, tLABEL=tLABEL, size=SIZE, origin=[OX, OY], torigin=[TX, TY], S=S, ST=ST, passes=L.where),
+               LABEL=LABEL, tLABEL=tLABEL, WSP=WSP, SPACES=SPACES, size=SIZE, origin=[OX, OY], torigin=[TX, TY], S=S, ST=ST, passes=L.where),
           open(os.path.join(HERE, "meta.json"), "w"))
 print(f"{TOTAL} glyphs, {len(L.order)} passes, {len(layers)} colour glyphs, {len(records)} colour layers, {len(PALETTE)} colours, "
       f"ttf {os.path.getsize(ttf) / 1e3:.0f} kB, {time.time() - T0:.0f}s")

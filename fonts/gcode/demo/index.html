@@ -26,13 +26,15 @@ th{font-weight:400;text-align:left;padding:4px 16px 4px 0;white-space:nowrap}
 </style>
 <style>
 @font-face{font-family:"gcode.ttf";src:url(../dist/gcode.woff2) format("woff2"),url(../dist/gcode.ttf) format("truetype");font-display:block}
+/* a line in this font is as high as a drawing, which is too much for the source */
+@font-face{font-family:"gcode.ttf source";src:url(../dist/gcode.woff2) format("woff2"),url(../dist/gcode.ttf) format("truetype");font-display:block;ascent-override:83.3%;descent-override:30%}
 .controls{display:flex;flex-wrap:wrap;gap:4px 28px;margin:20px 0 8px}
 .controls label{display:inline-flex;align-items:center;gap:6px;min-height:36px}
 .controls span{display:inline-flex;flex-wrap:wrap;gap:0 14px;align-items:center}
 select,input,button{font:inherit;margin:0}
 .play{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,740px);grid-template-rows:auto auto;gap:8px 12px}
 /* the source is set in the same font, with ligatures off and its syntax colours on */
-textarea{display:block;width:100%;height:100%;min-height:200px;margin:0;border:1px solid #999;border-radius:0;padding:12px;background:#fff;color:#000;font:17px/1.35 "gcode.ttf",monospace;font-variant-ligatures:none;font-feature-settings:"SYNX";white-space:pre;overflow:auto;resize:none}
+textarea{display:block;width:100%;height:100%;min-height:200px;margin:0;border:1px solid #999;border-radius:0;padding:12px;background:#fff;color:#000;font:17px/1.35 "gcode.ttf source",monospace;font-variant-ligatures:none;font-feature-settings:"SYNX";white-space:pre;overflow:auto;resize:none}
 #frame{border:1px solid #999;container-type:inline-size;overflow:clip}
 #note{margin:0;min-height:36px;align-content:center}
 #bar{display:flex;align-items:center;gap:12px;min-height:36px}
@@ -44,7 +46,7 @@ textarea{display:block;width:100%;height:100%;min-height:200px;margin:0;border:1
 /* this is the whole renderer */
 .gcode{
   font-family:"gcode.ttf"; white-space:nowrap;
-  width:20em; height:19em; line-height:19em;
+  width:20em; height:19em; line-height:19em; overflow:hidden;
 }
 .gcode{font-size:5cqw}
 </style>
@@ -52,7 +54,7 @@ textarea{display:block;width:100%;height:100%;min-height:200px;margin:0;border:1
 <body>
 <p class="up"><a href="https://fonts.jonasdoesthings.com/">Font experiments</a> · <a href="https://jonasdoesthings.com/">jonasdoesthings.com</a></p>
 <h1>gcode.ttf</h1>
-<p>A font that draws G-code, the language of 3D printers. Both boxes below contain the same text in the same font. In the second one its ligatures are on. They keep track of the nozzle and draw every move that prints. <a href="../dist/gcode.woff2" download>Download gcode.woff2</a> (379 KB). <a href="https://github.com/JonasDoesThings/font-experiments">View source on GitHub</a>.</p>
+<p>A font that draws G-code, the language of 3D printers. Both boxes below contain the same text in the same font. In the second one its ligatures are on. They keep track of the nozzle and draw every move that prints. <a href="../dist/gcode.woff2" download>Download gcode.woff2</a> (378 KB). <a href="https://github.com/JonasDoesThings/font-experiments">View source on GitHub</a>.</p>
 
 <div class="controls">
   <label>Example <select id="example"></select></label>
@@ -104,7 +106,7 @@ textarea{display:block;width:100%;height:100%;min-height:200px;margin:0;border:1
   <li>A diagonal that goes as far along X as along Y points straight at the viewer, so the isometric view shows it as a vertical line.</li>
   <li>Every edit makes the browser read the whole program again. For 2,000 lines, Chromium 161 needs about 0.3 seconds.</li>
   <li>Copying text and screen readers give you the source.</li>
-  <li>Tested in Chromium and Firefox, not in Safari.</li>
+  <li>Tested in Chromium, Firefox and Safari. Safari needs the <code>overflow</code> below.</li>
 </ul>
 
 <h2>Use</h2>
@@ -118,6 +120,7 @@ textarea{display:block;width:100%;height:100%;min-height:200px;margin:0;border:1
   font-size: 30px;       /* the drawing is 20em wide and 19em high */
   line-height: 19em;
   width: 20em;
+  overflow: hidden;      /* Safari thinks the text is wider than it is */
   white-space: nowrap;   /* the program has to stay on one line */
   font-feature-settings: "TOPV", "TRAV";   /* optional: from above, with travel moves */
 }</pre>

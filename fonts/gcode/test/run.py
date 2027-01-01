@@ -16,6 +16,7 @@ font = hb.Font(hb.Face(hb.Blob.from_file_path(os.path.join(H, "..", "dist", "gco
 N, M, S, ST = META["N"], META["M"], META["S"], META["ST"]
 LIMIT = [N, N, M]
 TRAVEL, ACTIVE = M + 1, M + 2
+WIDTH = 20000
 NEWLINE, CURSOR = "\u21b5", "\u25bc"
 
 
@@ -34,7 +35,8 @@ FIRST = {"iso": META["FI"], "top": META["FT"]}
 
 
 def font_strokes(text, view, travel=False):
-    """[(colour, {end, end}, vertical)] in paint order, the nozzle and the values at the cursor."""
+    """[(colour, {end, end}, vertical)] in paint order, the nozzle, the values at the cursor, the number
+    of spaces that kept their width and the width of the text."""
     b = hb.Buffer()
     b.add_str(text)
     b.guess_segment_properties()
@@ -42,9 +44,12 @@ def font_strokes(text, view, travel=False):
     out, nozzle, values = [], None, {}
     size, vectors = len(VECTORS[view]), VECTORS[view]
     labels = META["tLABEL" if view == "top" else "LABEL"]
+    pen = spaces = 0
     for i, p in zip(b.glyph_infos, b.glyph_positions):
         k, h = divmod(i.codepoint - FIRST[view], size)
-        x, y = p.x_offset, p.y_offset
+        x, y = pen + p.x_offset, p.y_offset
+        pen += p.x_advance
+        spaces += i.codepoint == META["WSP"] and p.x_advance == 600
         if 0 <= k < M + 3:
             out.append((k, ((x, y), (x + vectors[h][0], y + vectors[h][1])), vectors[h][2]))
         elif i.codepoint == META["tNOZZLE" if view == "top" else "NOZZLE"]:
@@ -52,7 +57,7 @@ def font_strokes(text, view, travel=False):
         for a in range(3):
             if 0 <= i.codepoint - labels[a] < META["size"][a]:
                 values["XYZ"[a]] = i.codepoint - labels[a]
-    return out, nozzle, values
+    return out, nozzle, values, spaces, pen
 
 
 def interpret(text):
@@ -86,7 +91,7 @@ def compare(text, view, travel=False):
     place = iso if view == "iso" else top
     end = cursor or (moves[-1] if moves else (0, (0, 0, 0), (0, 0, 0)))
     want = [m for m in moves if travel or m[0] != TRAVEL] + ([(ACTIVE,) + cursor[1:]] if cursor else [])
-    got, nozzle, values = font_strokes(text, view, travel)
+    got, nozzle, values, spaces, width = font_strokes(text, view, travel)
     near = lambda a, b: math.dist(a, b) < 2         # rounding, in 1/500 of a grid step
     if len(got) != len(want):
         return "%d strokes, should be %d" % (len(got), len(want))
@@ -100,6 +105,12 @@ def compare(text, view, travel=False):
             return "move %d from %s to %s: wrong shape" % (n, p, q)
     if not near(nozzle, place(end[2])):
         return "nozzle at %s, should be %s" % (nozzle, place(end[2]))
+    # Safari needs the spaces, see build.py. What is left of a longer run does not matter.
+    runs = [min(len(s), META["SPACES"]) for s in re.findall("[ \u00a0]+", text)]
+    if spaces != sum(runs):
+        return "%d spaces, should be %d" % (spaces, sum(runs))
+    if text.strip(" \u00a0") == text and width != WIDTH:
+        return "%d units wide, should be %d" % (width, WIDTH)
     if values != (dict(zip("XYZ", end[2])) if cursor else {}):
         return "values %s, should be %s" % (values, end[2])
 
@@ -110,6 +121,7 @@ CASES = [
     "G1 X5 Y3 E1.5 F1200", "G1 F1200|G1 X5", "M104 S200|G1 X5|M109 X3|G1 Y5", "G28 X0 Y0|G1 X5", "G92 X9|G1 Y5", "G10 X3|G1 Y5", "N10 G1 X5|N20 G0 Y3",
     "G1 X5|Y5|X0 Y0|G0 Z5|X3", "G1 X5|M104 S200|Y5", "G21|G90|G1 X5",
     "; G1 X9|G1 X5", "G1 X5 ; G1 X9|G1 Y5", "(G1 X9) G1 X5 (Y3)|G1 Y5", "G1 (X9) Y5", "; 100% \u00e4 \u2013 done|G1 X5", "; (|G1 X5",
+    "  ", " G1 X5", "G1 X5 ", "G1   X5  Y3|  G1 Y5", "G1 X5" + 40 * " " + "; far away|G1 Y5", "G 1 X 5 Y 3", "; a  b (c   d)  |G1 X5",
     "G1 X5^|G1 Y5", "G1 X5|G0 Y5^|G1 X0", "; start^|G1 X5", "G1 X5 ; note^|G1 Y5", "G1 X5|G1 Y5^", "^", "G1 Z5^|G1 Z0",
 ]
 

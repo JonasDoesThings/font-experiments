@@ -35,15 +35,16 @@ class Layout:
         self.nested = []
         self.filters = {}   # frozenset -> index
         self._shared = {}
+        self.flag = 0       # LookupFlag of the lookups added from now on
         self.where = []     # generator line of each pass, for the profiler
 
     # -- lookups -----------------------------------------------------------
     def _lookup(self, type_, subtables, filt=None):
         lk = ot.Lookup()
         lk.LookupType = type_
-        lk.LookupFlag = 0
+        lk.LookupFlag = self.flag
         if filt is not None:
-            lk.LookupFlag = 0x10
+            lk.LookupFlag |= 0x10
             lk.MarkFilteringSet = self.filters.setdefault(
                 frozenset(filt), len(self.filters))
         lk.SubTable = subtables
@@ -285,6 +286,20 @@ def anchor(x, y, _c={}):
         a.XCoordinate, a.YCoordinate = k
         _c[k] = a
     return _c[k]
+
+
+def advance(layout, widths, feature="mkmk"):
+    """Add to the advance width of single glyphs: {glyph: units}."""
+    st = ot.SinglePos()
+    st.Format, st.ValueFormat = 2, 4
+    st.Coverage = cov(widths)
+    st.Value = []
+    for g in sorted(widths):
+        v = ot.ValueRecord()
+        v.XAdvance = widths[g]
+        st.Value.append(v)
+    st.ValueCount = len(st.Value)
+    return layout._add(layout._lookup(1, [st]), feature)
 
 
 def markmark(layout, mark1, mark2, feature="mkmk", filt=None, chunk=10000):

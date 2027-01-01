@@ -30,7 +30,7 @@ Fractions are cut off, and values outside the range are drawn at its edge. The p
 |---|---|
 | `TOPV` | view from above |
 | `TRAV` | also draw the travel moves |
-| `SYNX` | syntax colours for the source, with `font-variant-ligatures: none` |
+| `SYNX` | syntax colours for the source, with `font-variant-ligatures: none` and the metrics of the letters, see below |
 
 ## Test
 
@@ -47,5 +47,8 @@ Compares the strokes of random programs with a G-code interpreter, in both views
 - That is why the projection is truly isometric: moves that look the same share a shape. It is also why slopes have one colour per two layers.
 - With GPU rendering, Chromium paints the glyphs of a text that are up to 256 pixels first and the larger ones after them, whatever their order. The bed then hides most strokes. Invisible points give all glyphs of the drawing the same width, so they stay in order. Headless Chromium renders in software by default and does not show this, so check changes in a normal browser window too.
 - Firefox clips the drawing to the outlines of its glyphs, and the frame has none of its own. Invisible points in two corners fix that.
+- Safari gives every space its width back after shaping, even if the font has deleted it, which moved each stroke further to the right. So the font keeps the spaces, and an invisible glyph after them takes their width back. This works for up to four spaces in a row, and HTML only leaves one unless `white-space` is `pre`.
+- Safari also measures every word on its own, as wide as a whole drawing. The element needs `overflow: hidden`, or the page scrolls sideways.
+- Safari paints a page in tiles, and skips a text in those that its line does not touch. It goes by the ascent and descent of the font and ignores the bounds of the glyphs, so with the metrics of the letters, the drawing was cut off in a straight line. That is why a line in this font is 19 em high. To show source text in it, as the demo does, add `ascent-override: 83.3%; descent-override: 30%` to a second `@font-face`, or the cursor is as high as a drawing. A screenshot of the whole page does not show the problem, one of a part does.
 
 To publish the demo, copy `demo/index.html` and `dist/gcode.woff2` into `gcode/` of the `gh-pages` checkout, change the paths to the font in the page, and replace its copy of `style.css` with a link to `../style.css`.
