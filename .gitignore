@@ -1,0 +1,9 @@
+# environments
+.venv/
+node_modules/
+__pycache__/
+
+# build output (site/html.woff2 is tracked so the demo works from a clone)
+dist/
+src/labels.json
+src/meta.json
