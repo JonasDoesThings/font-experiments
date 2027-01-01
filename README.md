@@ -1,8 +1,15 @@
-# html.ttf
+# Font experiments
 
-A font that renders HTML source as a page, using only OpenType tables. [Demo](https://jonasdoesthings.github.io/html-as-font/)
+Fonts that do more than draw letters. They use only OpenType tables and run in an ordinary browser. [Demos](https://htmlfont.jonasdoesthings.com/)
 
-![Demo page](screenshot.png)
+| Font | What it does | |
+|---|---|---|
+| [html.ttf](fonts/html) | Renders HTML source as a page | [Demo](https://htmlfont.jonasdoesthings.com/html/) |
+| [math.ttf](fonts/math) | Works out calculations and draws the answer | [Demo](https://htmlfont.jonasdoesthings.com/math/) |
+
+[![html.ttf](fonts/html/screenshot.png)](fonts/html)
+
+[![math.ttf](fonts/math/screenshot.png)](fonts/math)
 
 ## Build
 
@@ -11,39 +18,28 @@ Needs Python 3 and the Liberation fonts 2.x (Debian: `fonts-liberation`; other l
 ```sh
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
-.venv/bin/python src/build.py --woff2   # dist/html.ttf and dist/html.woff2, about 30 s
+.venv/bin/python fonts/html/src/build.py --woff2   # fonts/html/dist/, about 30 s
+.venv/bin/python fonts/math/src/build.py           # fonts/math/dist/, about 3 s
 ```
-
-## Demo
-
-```sh
-git fetch origin
-git worktree add ../html-as-font-pages gh-pages
-python3 -m http.server -d ../html-as-font-pages
-```
-
-GitHub Pages publishes the root of `gh-pages`. To update the demo font, copy `dist/html.woff2` into the demo checkout, then commit and push to `gh-pages`.
-
-The page also shows the CSS to use the font and lists its limits.
-
-## Test
-
-Compares the layout of random documents with Chromium.
-
-```sh
-npm --prefix test ci
-npm --prefix test exec playwright-core install chromium
-test/run.sh 100                         # [count] [first seed]
-```
-
-`cd src && ../.venv/bin/python dbg.py page.html --trace` prints the glyphs after every lookup.
 
 ## Layout
 
-- `src/build.py`: the font, one section per stage
-- `src/otl.py`: helpers that compile rules to OpenType lookups
-- `test/`: comparison with Chromium
+- `fonts/<name>/`: one font each, with its source, tests and README
+- `shared/otl.py`: helpers that compile rules to OpenType lookups
+- `gh-pages` branch: the website
+
+## Website
+
+GitHub Pages publishes the root of `gh-pages`: a landing page, and a page per font in `html/` and `math/`.
+
+```sh
+git fetch origin
+git worktree add ../font-experiments-pages gh-pages
+python3 -m http.server -d ../font-experiments-pages
+```
+
+To update a font there, copy its `dist/<name>.woff2` into `<name>/` of that checkout, then commit and push to `gh-pages`.
 
 ## License
 
-Everything is CC0 1.0 (`LICENSE`), except the built font (`dist/html.ttf`, `dist/html.woff2`). Its letter shapes come from the Liberation fonts, so it has to stay under the SIL Open Font License 1.1 (`OFL.txt`).
+Everything is CC0 1.0 (`LICENSE`), except the built fonts (`.ttf` and `.woff2`). Their letter shapes come from the Liberation fonts, so they have to stay under the SIL Open Font License 1.1 (`OFL.txt`).

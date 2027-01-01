@@ -19,7 +19,8 @@ from fontTools.ttLib import TTFont, newTable
 from fontTools.ttLib.tables import otTables as ot
 from fontTools.ttLib.tables._g_l_y_f import Glyph, GlyphComponent
 
-from otl import Layout, markmark, name
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "shared"))
+from otl import Layout, markmark, name  # noqa: E402
 
 T0 = time.time()
 os.environ.setdefault("SOURCE_DATE_EPOCH", "1798761600")   # same input, same file

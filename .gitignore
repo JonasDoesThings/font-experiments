@@ -5,5 +5,5 @@ __pycache__/
 
 # build output
 dist/
-src/labels.json
-src/meta.json
+fonts/*/src/labels.json
+fonts/*/src/meta.json
