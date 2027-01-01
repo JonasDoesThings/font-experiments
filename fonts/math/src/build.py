@@ -105,11 +105,13 @@ def read():
         w = {'.': DOT, ' ': SPC, '\u00a0': SPC, '(': LP, ')': RP, '=': EQ, '+': PLUS, '-': MINUS, '\u2212': MINUS, '\u2013': MINUS,
              '*': MUL, '\u00d7': MUL, '\u00b7': MUL, '/': DIV, '\u00f7': DIV, '^': POW, ':': START, ';': START}.get(ch)
         work[ch] = DIG + int(ch) if ch in '0123456789' else w or BAD
-    multi({SRC + i: [DISP + i, work[ch]] for i, ch in enumerate(CH)}, c)
-    D0 = R(DISP, len(CH))
-    chain([([set(work.values())], [D0], [], {}), ([], [D0], [], {0: multi({g: [START, g] for g in D0})})], c)
+    # Safari gives every glyph that comes from a space the width of a space, even those the font has deleted.
+    # So a space only becomes a space, and the character after it brings the SPC.
+    multi({SRC + i: [DISP + i] if work[ch] == SPC else [DISP + i, work[ch]] for i, ch in enumerate(CH)}, c)
+    D0 = U(R(DISP, len(CH))); blank = {DISP + i for i, ch in enumerate(CH) if work[ch] == SPC}; D1 = D0 - blank
+    chain([([D1], [D1], [], {}), ([], [D1], [], {0: multi({g: [START, g] for g in D1})})], c, D1)
+    chain([([blank], [D1], [], {0: multi({g: [SPC, g] for g in D1})})], c, D0)
     dg = R(DIG, 10); allw = U(work.values(), START)
-    chain([([{SPC}], [{SPC}], [], {0: kill([SPC])})], c, allw)
     chain([([], [{BAD}], [{SPC}, U(dg, DOT, LP)], {0: single({BAD: START})})], c, allw)   # "Total 3*4="
     chain([([], [{EQ}], [dg], {0: single({EQ: START})})], c, allw)                          # "2+2=4": already answered
     # label digits with their place value: fraction forwards, integers backwards
